@@ -108,7 +108,7 @@ namespace TalesWeaver_Cursor_Assistance
             ShowWindow(this.mCursorForm.Handle, SW_SHOWNOACTIVATE);
             this.mCursorForm.SetBitmap(Form1.mBitmap_Mouse, this.CursorOpacity);
             this.mCursorForm.Location = new Point(cursorPos.X - 1, cursorPos.Y - 1);
-            this.EnsureCursorOverlayAboveSkillOverlay();
+            this.EnsureCursorOverlayAboveOverlay();
         }
 
         /// <summary>
@@ -245,7 +245,7 @@ namespace TalesWeaver_Cursor_Assistance
                 if (this.mIsLoadForm && this.IsFeatureActiveNow() && this.mCursorForm != null)
                 {
                     this.mCursorForm.SetBitmap(Form1.mBitmap_Mouse, this.CursorOpacity);
-                    this.EnsureCursorOverlayAboveSkillOverlay();
+                    this.EnsureCursorOverlayAboveOverlay();
                 }
 
                 if (previousBitmap != null && !ReferenceEquals(previousBitmap, nextBitmap))
