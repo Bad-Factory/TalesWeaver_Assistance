@@ -221,6 +221,7 @@ namespace TalesWeaver_Assistance
                 int opacityVal = Math.Max(this.Skill_Range_Opacity.Minimum, Math.Min(this.Skill_Range_Opacity.Maximum, (int)this.Skill_RangeOpacity));
                 this.Skill_Range_Opacity.Value = opacityVal;
             }
+
             this.SyncAttackRangeControlState();
             this.SyncSkillColorButtonUi();
             this.SyncSkillOverlayHotkeyUi();
@@ -240,6 +241,7 @@ namespace TalesWeaver_Assistance
                 int opacityVal = Math.Max(this.Skill_Range_Opacity.Minimum, Math.Min(this.Skill_Range_Opacity.Maximum, (int)this.Skill_RangeOpacity));
                 this.Skill_Range_Opacity.Value = opacityVal;
             }
+
             this.SyncAttackRangeControlState();
             this.SyncSkillColorButtonUi();
             this.SyncSkillOverlayHotkeyUi();
