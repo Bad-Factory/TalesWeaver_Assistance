@@ -46,9 +46,9 @@ namespace TalesWeaver_Cursor_Assistance
         #endregion
 
         #region [1-3. 커서 프리셋 상수]
-        private const string PRESET_DEFAULT = @"Resx\Default.png";
-        private const string PRESET_YELLOW = @"Resx\Yellow.png";
-        private const string PRESET_RED = @"Resx\Red.png";
+        private const string PRESET_DEFAULT = "Preset:Default";
+        private const string PRESET_YELLOW = "Preset:Yellow";
+        private const string PRESET_RED = "Preset:Red";
         #endregion
 
         #region [1-4. Win32 API 메서드 및 대리자]

@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
@@ -205,13 +206,45 @@ namespace TalesWeaver_Cursor_Assistance
             if (this.CursorOpacity == 0) this.CursorOpacity = byte.MaxValue;
             if (string.IsNullOrWhiteSpace(this.CursorImagePath)) this.CursorImagePath = PRESET_DEFAULT;
         }
+        private static bool IsPresetIdentifier(string value)
+        {
+            return !string.IsNullOrWhiteSpace(value)
+                && value.Trim().StartsWith("Preset:", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string NormalizePresetIdentifier(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return string.Empty;
+            }
+
+            string trimmed = value.Trim();
+            if (string.Equals(trimmed, PRESET_DEFAULT, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(trimmed, @"Resx\Default.png", StringComparison.OrdinalIgnoreCase))
+            {
+                return PRESET_DEFAULT;
+            }
+            if (string.Equals(trimmed, PRESET_YELLOW, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(trimmed, @"Resx\Yellow.png", StringComparison.OrdinalIgnoreCase))
+            {
+                return PRESET_YELLOW;
+            }
+            if (string.Equals(trimmed, PRESET_RED, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(trimmed, @"Resx\Red.png", StringComparison.OrdinalIgnoreCase))
+            {
+                return PRESET_RED;
+            }
+
+            return IsPresetIdentifier(trimmed) ? trimmed : string.Empty;
+        }
 
         /// <summary>
         /// 상대/절대 경로를 실행 파일 기준 전체 경로로 변환합니다.
         /// </summary>
         private static string ResolveCursorImageFullPath(string imagePath)
         {
-            if (string.IsNullOrWhiteSpace(imagePath))
+            if (string.IsNullOrWhiteSpace(imagePath) || IsPresetIdentifier(imagePath))
             {
                 return string.Empty;
             }
@@ -223,6 +256,42 @@ namespace TalesWeaver_Cursor_Assistance
             }
 
             return Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, trimmed));
+        }
+
+        private static bool IsSameImagePath(string left, string right)
+        {
+            if (string.IsNullOrWhiteSpace(left) || string.IsNullOrWhiteSpace(right))
+            {
+                return false;
+            }
+
+            string leftPreset = NormalizePresetIdentifier(left);
+            string rightPreset = NormalizePresetIdentifier(right);
+
+            if (!string.IsNullOrEmpty(leftPreset) || !string.IsNullOrEmpty(rightPreset))
+            {
+                return !string.IsNullOrEmpty(leftPreset)
+                    && string.Equals(leftPreset, rightPreset, StringComparison.OrdinalIgnoreCase);
+            }
+
+            try
+            {
+                string fullLeft = ResolveCursorImageFullPath(left);
+                string fullRight = ResolveCursorImageFullPath(right);
+                if (string.IsNullOrEmpty(fullLeft) || string.IsNullOrEmpty(fullRight))
+                {
+                    return false;
+                }
+                return string.Equals(fullLeft, fullRight, StringComparison.OrdinalIgnoreCase);
+            }
+            catch (NotSupportedException)
+            {
+                return false;
+            }
+            catch (ArgumentException)
+            {
+                return false;
+            }
         }
 
         /// <summary>
@@ -257,6 +326,50 @@ namespace TalesWeaver_Cursor_Assistance
                 }
                 return false;
             }
+        }
+
+        /// <summary>
+        /// Form1.resx에 등록된 프리셋 리소스 또는 지정된 파일 경로에서 원본 비트맵을 로드합니다.
+        /// </summary>
+        private bool TryLoadSourceCursorBitmap(string cursorSource, out Bitmap sourceBitmap)
+        {
+            sourceBitmap = null;
+            string key = string.IsNullOrWhiteSpace(cursorSource) ? PRESET_DEFAULT : cursorSource.Trim();
+
+            string resxName = null;
+            if (string.Equals(key, PRESET_DEFAULT, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(key, @"Resx\Default.png", StringComparison.OrdinalIgnoreCase))
+            {
+                resxName = "Default";
+            }
+            else if (string.Equals(key, PRESET_YELLOW, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(key, @"Resx\Yellow.png", StringComparison.OrdinalIgnoreCase))
+            {
+                resxName = "Yellow";
+            }
+            else if (string.Equals(key, PRESET_RED, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(key, @"Resx\Red.png", StringComparison.OrdinalIgnoreCase))
+            {
+                resxName = "Red";
+            }
+
+            if (resxName != null)
+            {
+                try
+                {
+                    ComponentResourceManager resources = new ComponentResourceManager(typeof(Form1));
+                    if (resources.GetObject(resxName) is Image resImage)
+                    {
+                        sourceBitmap = new Bitmap(resImage);
+                        return true;
+                    }
+                }
+                catch
+                {
+                }
+            }
+
+            return TryLoadBitmapFromImagePath(key, out sourceBitmap);
         }
 
         /// <summary>
@@ -301,15 +414,15 @@ namespace TalesWeaver_Cursor_Assistance
         {
             try
             {
-                string targetPath = string.IsNullOrWhiteSpace(this.CursorImagePath)
+                string targetSource = string.IsNullOrWhiteSpace(this.CursorImagePath)
                     ? PRESET_DEFAULT
                     : this.CursorImagePath.Trim();
 
                 Bitmap sourceBitmap;
-                if (!TryLoadBitmapFromImagePath(targetPath, out sourceBitmap))
+                if (!this.TryLoadSourceCursorBitmap(targetSource, out sourceBitmap))
                 {
-                    if (!string.Equals(targetPath, PRESET_DEFAULT, StringComparison.OrdinalIgnoreCase)
-                        && TryLoadBitmapFromImagePath(PRESET_DEFAULT, out sourceBitmap))
+                    if (!string.Equals(targetSource, PRESET_DEFAULT, StringComparison.OrdinalIgnoreCase)
+                        && this.TryLoadSourceCursorBitmap(PRESET_DEFAULT, out sourceBitmap))
                     {
                         this.CursorImagePath = PRESET_DEFAULT;
                         this.UpdatePresetSelection();
@@ -463,18 +576,6 @@ namespace TalesWeaver_Cursor_Assistance
                 this.CursorImagePath = PRESET_RED;
                 this.SetCursor();
             }
-        }
-
-        private static bool IsSameImagePath(string left, string right)
-        {
-            if (string.IsNullOrWhiteSpace(left) || string.IsNullOrWhiteSpace(right))
-            {
-                return false;
-            }
-            return string.Equals(
-                ResolveCursorImageFullPath(left),
-                ResolveCursorImageFullPath(right),
-                StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
