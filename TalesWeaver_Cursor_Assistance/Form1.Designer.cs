@@ -48,8 +48,7 @@
             this.label_CursorDesc = new global::System.Windows.Forms.Label();
             global::System.Windows.Forms.Label label = new global::System.Windows.Forms.Label();
             this.comboBox_CursorPreset = new global::System.Windows.Forms.ComboBox();
-            this.linkLabel_CursorUrl = new global::System.Windows.Forms.LinkLabel();
-            this.textBox_CursorBase64 = new global::System.Windows.Forms.TextBox();
+            this.button_BrowseCursorImage = new global::System.Windows.Forms.Button();
 
             /// <summary>스킬 범위 오버레이 설정 그룹박스 및 하위 컨트롤 인스턴스 생성</summary>
             this.groupBox_Skill = new global::System.Windows.Forms.GroupBox();
@@ -116,16 +115,61 @@
             this.button_OnlyWhenTalesWeaverRunning.Click += new System.EventHandler(this.button_OnlyWhenTalesWeaverRunning_Click);
             #endregion
 
-            #region [2-4. 커서 설정 그룹 UI 배치 및 속성 설정 (groupBox_MouseHighlight)]
+            #region [2-4. 커서 선택 그룹 UI 배치 및 속성 설정 (groupBox_CustomCursor)]
+            this.groupBox_CustomCursor.Controls.Add(this.label_CursorDesc);
+            this.groupBox_CustomCursor.Controls.Add(this.comboBox_CursorPreset);
+            this.groupBox_CustomCursor.Controls.Add(this.button_BrowseCursorImage);
+            this.groupBox_CustomCursor.Font = new global::System.Drawing.Font("Segoe UI", 11f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
+            this.groupBox_CustomCursor.Location = new global::System.Drawing.Point(15, 48);
+            this.groupBox_CustomCursor.Name = "groupBox_CustomCursor";
+            this.groupBox_CustomCursor.Size = new global::System.Drawing.Size(330, 92);
+            this.groupBox_CustomCursor.TabIndex = 1;
+            this.groupBox_CustomCursor.TabStop = false;
+            this.groupBox_CustomCursor.Text = "커서 선택";
+            this.groupBox_CustomCursor.UseCompatibleTextRendering = true;
+
+            this.label_CursorDesc.AutoSize = true;
+            this.label_CursorDesc.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
+            this.label_CursorDesc.Location = new global::System.Drawing.Point(15, 25);
+            this.label_CursorDesc.Name = "label_CursorDesc";
+            this.label_CursorDesc.Size = new global::System.Drawing.Size(260, 20);
+            this.label_CursorDesc.TabIndex = 0;
+            this.label_CursorDesc.Text = "커서 프리셋 선택 또는 이미지 파일 지정:";
+
+            this.comboBox_CursorPreset.DropDownStyle = global::System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.comboBox_CursorPreset.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
+            this.comboBox_CursorPreset.Items.AddRange(new object[]
+            {
+                "기본 커서 (Default)",
+                "옐로 커서 (Yellow)",
+                "레드 커서 (Red)"
+            });
+            this.comboBox_CursorPreset.Location = new global::System.Drawing.Point(15, 50);
+            this.comboBox_CursorPreset.Name = "comboBox_CursorPreset";
+            this.comboBox_CursorPreset.Size = new global::System.Drawing.Size(212, 25);
+            this.comboBox_CursorPreset.TabIndex = 1;
+            this.comboBox_CursorPreset.SelectedIndexChanged += new System.EventHandler(this.comboBox_CursorPreset_SelectedIndexChanged);
+
+            this.button_BrowseCursorImage.Font = new global::System.Drawing.Font("Segoe UI", 8.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
+            this.button_BrowseCursorImage.Location = new global::System.Drawing.Point(233, 50);
+            this.button_BrowseCursorImage.Name = "button_BrowseCursorImage";
+            this.button_BrowseCursorImage.Size = new global::System.Drawing.Size(82, 25);
+            this.button_BrowseCursorImage.TabIndex = 2;
+            this.button_BrowseCursorImage.Text = "파일 선택";
+            this.button_BrowseCursorImage.UseVisualStyleBackColor = true;
+            this.button_BrowseCursorImage.Click += new System.EventHandler(this.button_BrowseCursorImage_Click);
+            #endregion
+
+            #region [2-5. 커서 설정 그룹 UI 배치 및 속성 설정 (groupBox_MouseHighlight)]
             this.groupBox_MouseHighlight.Controls.Add(this.label1);
             this.groupBox_MouseHighlight.Controls.Add(this.textBox_Mouse_Size);
             this.groupBox_MouseHighlight.Controls.Add(this.label2);
             this.groupBox_MouseHighlight.Controls.Add(this.Mouse_Opacity);
             this.groupBox_MouseHighlight.Font = new global::System.Drawing.Font("Segoe UI", 11f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.groupBox_MouseHighlight.Location = new global::System.Drawing.Point(15, 48);
+            this.groupBox_MouseHighlight.Location = new global::System.Drawing.Point(15, 148);
             this.groupBox_MouseHighlight.Name = "groupBox_MouseHighlight";
             this.groupBox_MouseHighlight.Size = new global::System.Drawing.Size(330, 115);
-            this.groupBox_MouseHighlight.TabIndex = 1;
+            this.groupBox_MouseHighlight.TabIndex = 2;
             this.groupBox_MouseHighlight.TabStop = false;
             this.groupBox_MouseHighlight.Text = "커서 설정";
             this.groupBox_MouseHighlight.UseCompatibleTextRendering = true;
@@ -165,74 +209,7 @@
             this.label2.UseCompatibleTextRendering = true;
             #endregion
 
-            #region [2-5. 커서 프리셋 및 Base64 입력 그룹 UI 배치 및 속성 설정 (groupBox_CustomCursor)]
-            this.groupBox_CustomCursor.Controls.Add(this.label_CursorDesc);
-            this.groupBox_CustomCursor.Controls.Add(label);
-            this.groupBox_CustomCursor.Controls.Add(this.comboBox_CursorPreset);
-            this.groupBox_CustomCursor.Controls.Add(this.linkLabel_CursorUrl);
-            this.groupBox_CustomCursor.Controls.Add(this.textBox_CursorBase64);
-            this.groupBox_CustomCursor.Font = new global::System.Drawing.Font("Segoe UI", 11f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.groupBox_CustomCursor.Location = new global::System.Drawing.Point(15, 173);
-            this.groupBox_CustomCursor.Name = "groupBox_CustomCursor";
-            this.groupBox_CustomCursor.Size = new global::System.Drawing.Size(330, 195);
-            this.groupBox_CustomCursor.TabIndex = 2;
-            this.groupBox_CustomCursor.TabStop = false;
-            this.groupBox_CustomCursor.Text = "커서 선택";
-            this.groupBox_CustomCursor.UseCompatibleTextRendering = true;
-
-            this.label_CursorDesc.AutoSize = true;
-            this.label_CursorDesc.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.label_CursorDesc.Location = new global::System.Drawing.Point(15, 25);
-            this.label_CursorDesc.Name = "label_CursorDesc";
-            this.label_CursorDesc.Size = new global::System.Drawing.Size(260, 20);
-            this.label_CursorDesc.TabIndex = 0;
-            this.label_CursorDesc.Text = "커서 프리셋 선택 또는 Base64 직접 입력:";
-
-            this.comboBox_CursorPreset.DropDownStyle = global::System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.comboBox_CursorPreset.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.comboBox_CursorPreset.Items.AddRange(new object[]
-            {
-                "기본 커서 (Default)",
-                "옐로 커서 (Yellow)",
-                "레드 커서 (Red)",
-                "직접 입력 (Custom)"
-            });
-            this.comboBox_CursorPreset.Location = new global::System.Drawing.Point(15, 50);
-            this.comboBox_CursorPreset.Name = "comboBox_CursorPreset";
-            this.comboBox_CursorPreset.Size = new global::System.Drawing.Size(300, 25);
-            this.comboBox_CursorPreset.TabIndex = 1;
-            this.comboBox_CursorPreset.SelectedIndexChanged += new System.EventHandler(this.comboBox_CursorPreset_SelectedIndexChanged);
-
-            label.AutoSize = true;
-            label.Font = new global::System.Drawing.Font("Segoe UI", 8f, global::System.Drawing.FontStyle.Bold, global::System.Drawing.GraphicsUnit.Point, 0);
-            label.Location = new global::System.Drawing.Point(15, 83);
-            label.Name = "label_Base64CheckNote";
-            label.Size = new global::System.Drawing.Size(200, 18);
-            label.TabIndex = 2;
-            label.Text = "※ Base64 문자열 ※";
-
-            this.linkLabel_CursorUrl.AutoSize = true;
-            this.linkLabel_CursorUrl.Font = new global::System.Drawing.Font("Segoe UI", 8.25f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.linkLabel_CursorUrl.Location = new global::System.Drawing.Point(15, 101);
-            this.linkLabel_CursorUrl.Name = "linkLabel_CursorUrl";
-            this.linkLabel_CursorUrl.Size = new global::System.Drawing.Size(220, 18);
-            this.linkLabel_CursorUrl.TabIndex = 3;
-            this.linkLabel_CursorUrl.TabStop = true;
-            this.linkLabel_CursorUrl.Text = "https://www.base64.sh/ko/image-to-base64/";
-            this.linkLabel_CursorUrl.LinkClicked += new global::System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.linkLabel_CursorUrl_LinkClicked);
-
-            this.textBox_CursorBase64.Font = new global::System.Drawing.Font("Segoe UI", 8.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.textBox_CursorBase64.Location = new global::System.Drawing.Point(15, 123);
-            this.textBox_CursorBase64.Multiline = true;
-            this.textBox_CursorBase64.ScrollBars = global::System.Windows.Forms.ScrollBars.Vertical;
-            this.textBox_CursorBase64.MaxLength = 0;
-            this.textBox_CursorBase64.Name = "textBox_CursorBase64";
-            this.textBox_CursorBase64.Size = new global::System.Drawing.Size(300, 55);
-            this.textBox_CursorBase64.TabIndex = 4;
-            this.textBox_CursorBase64.KeyDown += new global::System.Windows.Forms.KeyEventHandler(this.textBox_CursorBase64_KeyDown);
-            #endregion
-
-            #region [2-6. 센터 스킬 영역 오버레이 및 편의 기능 그룹 UI 배치 및 속성 설정]
+            #region [2-6. 스킬 범위 오버레이 및 편의 기능 그룹 UI 배치 및 속성 설정]
             this.groupBox_Skill.Controls.Add(this.button_SkillOverlay_Enable);
             this.groupBox_Skill.Controls.Add(this.textBox_SkillOverlay_Hotkey);
             this.groupBox_Skill.Controls.Add(this.radioButton_Skill_UserRange);
@@ -250,7 +227,7 @@
             this.groupBox_Skill.Controls.Add(this.label_Skill_RangeOpacity);
             this.groupBox_Skill.Controls.Add(this.Skill_Range_Opacity);
             this.groupBox_Skill.Font = new global::System.Drawing.Font("Segoe UI", 11f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.groupBox_Skill.Location = new global::System.Drawing.Point(15, 375);
+            this.groupBox_Skill.Location = new global::System.Drawing.Point(15, 271);
             this.groupBox_Skill.Name = "groupBox_Skill";
             this.groupBox_Skill.Size = new global::System.Drawing.Size(330, 278);
             this.groupBox_Skill.TabIndex = 3;
@@ -427,7 +404,7 @@
             this.groupBox_Convenience.Controls.Add(this.trackBar_ClockOverlay_Opacity);
             this.groupBox_Convenience.Controls.Add(this.label_ClockOverlay_Opacity);
             this.groupBox_Convenience.Font = new global::System.Drawing.Font("Segoe UI", 11f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.groupBox_Convenience.Location = new global::System.Drawing.Point(15, 663);
+            this.groupBox_Convenience.Location = new global::System.Drawing.Point(15, 557);
             this.groupBox_Convenience.Name = "groupBox_Convenience";
             this.groupBox_Convenience.Size = new global::System.Drawing.Size(330, 192);
             this.groupBox_Convenience.TabIndex = 4;
@@ -502,10 +479,9 @@
             #endregion
 
             #region [2-7. 하단 메인 제어 버튼 UI 배치 및 속성 설정]
-
             this.checkBox_RunAtStartup.AutoSize = true;
             this.checkBox_RunAtStartup.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.checkBox_RunAtStartup.Location = new global::System.Drawing.Point(15, 865);
+            this.checkBox_RunAtStartup.Location = new global::System.Drawing.Point(15, 759);
             this.checkBox_RunAtStartup.Name = "checkBox_RunAtStartup";
             this.checkBox_RunAtStartup.Size = new global::System.Drawing.Size(130, 20);
             this.checkBox_RunAtStartup.TabIndex = 5;
@@ -516,7 +492,7 @@
 
             this.checkBox_StartMinimized.AutoSize = true;
             this.checkBox_StartMinimized.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.checkBox_StartMinimized.Location = new global::System.Drawing.Point(15, 889);
+            this.checkBox_StartMinimized.Location = new global::System.Drawing.Point(15, 783);
             this.checkBox_StartMinimized.Name = "checkBox_StartMinimized";
             this.checkBox_StartMinimized.Size = new global::System.Drawing.Size(150, 20);
             this.checkBox_StartMinimized.TabIndex = 6;
@@ -526,7 +502,7 @@
             this.checkBox_StartMinimized.CheckedChanged += new System.EventHandler(this.checkBox_StartMinimized_CheckedChanged);
 
             this.button_Apply.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Bold, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.button_Apply.Location = new global::System.Drawing.Point(205, 865);
+            this.button_Apply.Location = new global::System.Drawing.Point(205, 759);
             this.button_Apply.Name = "button_Apply";
             this.button_Apply.Size = new global::System.Drawing.Size(140, 44);
             this.button_Apply.TabIndex = 7;
@@ -567,7 +543,7 @@
             base.AutoScaleMode = global::System.Windows.Forms.AutoScaleMode.Dpi;
             this.AutoScroll = true;
             this.AutoSize = true;
-            base.ClientSize = new global::System.Drawing.Size(360, 912);
+            base.ClientSize = new global::System.Drawing.Size(360, 815);
             base.KeyPreview = true;
 
             base.Controls.Add(this.button_OnlyWhenTalesWeaverRunning);
@@ -615,8 +591,7 @@
             this.toolTip1.SetToolTip(this.button_OnlyWhenTalesWeaverRunning, "ON일 때 TalesWeaver(InphaseNXD.exe)가 포커스 중일 때만 오버레이와 키 치환을 동작시킵니다");
             this.toolTip1.SetToolTip(this.Mouse_Opacity, "마우스 커서의 투명도를 슬라이더로 조절합니다 (0~255)");
             this.toolTip1.SetToolTip(this.Skill_Range_Opacity, "스킬 범위 오버레이의 투명도를 슬라이더로 조절합니다 (0~255)");
-            this.toolTip1.SetToolTip(this.comboBox_CursorPreset, "원하는 커서 디자인 프리셋을 선택하거나 직접 입력을 선택하세요");
-            this.toolTip1.SetToolTip(this.textBox_CursorBase64, "커서 이미지의 Base64 문자열 코드를 입력합니다");
+            this.toolTip1.SetToolTip(this.button_BrowseCursorImage, "커서로 사용할 PNG 등의 이미지 파일을 선택합니다");
             /// <summary>스킬 범위 오버레이 사용/미사용 토글 버튼 툴팁 설정</summary>
             this.toolTip1.SetToolTip(this.button_SkillOverlay_Enable, "스킬 범위 오버레이의 사용/미사용 상태를 전환합니다");
             this.toolTip1.SetToolTip(this.textBox_SkillOverlay_Hotkey, "클릭 후 전환에 쓸 단축키를 누르세요 (Esc/BackSpace/Delete로 해제)");
@@ -682,15 +657,13 @@
         private global::System.Windows.Forms.CheckBox checkBox_StartMinimized;
         #endregion
 
-        #region [3-5. 커서 프리셋 및 Base64 입력 관련 필드]
-        /// <summary>커서 프리셋 및 Base64 설정 그룹박스</summary>
+        #region [3-5. 커서 프리셋 및 이미지 파일 선택 관련 필드]
+        /// <summary>커서 프리셋 및 이미지 파일 설정 그룹박스</summary>
         private global::System.Windows.Forms.GroupBox groupBox_CustomCursor;
-        /// <summary>커서 Base64 코드 입력 텍스트박스</summary>
-        private global::System.Windows.Forms.TextBox textBox_CursorBase64;
         /// <summary>커서 설명 안내 라벨</summary>
         private global::System.Windows.Forms.Label label_CursorDesc;
-        /// <summary>Base64 변환 링크 라벨</summary>
-        private global::System.Windows.Forms.LinkLabel linkLabel_CursorUrl;
+        /// <summary>커서 이미지 파일 찾아보기 버튼</summary>
+        private global::System.Windows.Forms.Button button_BrowseCursorImage;
         /// <summary>커서 프리셋 선택 콤보박스</summary>
         private global::System.Windows.Forms.ComboBox comboBox_CursorPreset;
         #endregion

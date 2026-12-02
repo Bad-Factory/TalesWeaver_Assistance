@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Windows.Forms;
@@ -14,8 +13,8 @@ namespace TalesWeaver_Cursor_Assistance
         /// <summary>현재 렌더링 중인 마우스 커서 비트맵 캐시</summary>
         private static Bitmap mBitmap_Mouse;
 
-        /// <summary>현재 적용된 커서의 Base64 이미지 문자열</summary>
-        private string CursorBase64 = PRESET_DEFAULT;
+        /// <summary>현재 적용된 커서 이미지 파일 경로(상대 경로는 실행 폴더 기준)</summary>
+        private string CursorImagePath = PRESET_DEFAULT;
         /// <summary>커서 크기 배율 값 (렌더링 시 x2 픽셀 적용)</summary>
         private int CursorSize;
         /// <summary>커서 불투명도 값 (0 ~ 255)</summary>
@@ -42,7 +41,6 @@ namespace TalesWeaver_Cursor_Assistance
         {
             if (this.textBox_Mouse_Size != null) this.textBox_Mouse_Size.Text = this.CursorSize.ToString();
             if (this.Mouse_Opacity != null) this.Mouse_Opacity.Value = this.CursorOpacity;
-            if (this.textBox_CursorBase64 != null) this.textBox_CursorBase64.Text = this.CursorBase64;
 
             this._isMousePressedCached = IsAnyMouseButtonPressed();
             this.UpdatePresetSelection();
@@ -56,7 +54,6 @@ namespace TalesWeaver_Cursor_Assistance
         {
             if (this.textBox_Mouse_Size != null) this.textBox_Mouse_Size.Text = this.CursorSize.ToString();
             if (this.Mouse_Opacity != null) this.Mouse_Opacity.Value = this.CursorOpacity;
-            if (this.textBox_CursorBase64 != null) this.textBox_CursorBase64.Text = this.CursorBase64;
             this.UpdatePresetSelection();
             this.SetCursor();
         }
@@ -152,7 +149,7 @@ namespace TalesWeaver_Cursor_Assistance
         private void ApplyCursorSettingsFromUi()
         {
             int cursorSize = 0;
-            if (this.textBox_Mouse_Size != null && !int.TryParse(this.textBox_Mouse_Size.Text, out cursorSize) || cursorSize == 0)
+            if (this.textBox_Mouse_Size != null && (!int.TryParse(this.textBox_Mouse_Size.Text, out cursorSize) || cursorSize == 0))
             {
                 MessageBox.Show("숫자만 입력 가능합니다.");
                 cursorSize = 40;
@@ -169,6 +166,8 @@ namespace TalesWeaver_Cursor_Assistance
             }
             this.CursorOpacity = cursorOpacity;
 
+            this.NormalizeCursorSettings();
+            this.UpdatePresetSelection();
             this._isMousePressedCached = IsAnyMouseButtonPressed();
             this.SetCursor();
         }
@@ -188,9 +187,9 @@ namespace TalesWeaver_Cursor_Assistance
                 this.CursorOpacity = parsedCursorOpacity;
                 return true;
             }
-            if (key == "Cursor" && !string.IsNullOrEmpty(value))
+            if (key == "Cursor" && !string.IsNullOrWhiteSpace(value))
             {
-                this.CursorBase64 = value.Replace("\r", "").Replace("\n", "").Trim();
+                this.CursorImagePath = value.Trim().Trim('"');
                 return true;
             }
             return false;
@@ -203,40 +202,95 @@ namespace TalesWeaver_Cursor_Assistance
         {
             if (this.CursorSize <= 0) this.CursorSize = 20;
             if (this.CursorOpacity == 0) this.CursorOpacity = byte.MaxValue;
-            if (string.IsNullOrEmpty(this.CursorBase64)) this.CursorBase64 = PRESET_DEFAULT;
+            if (string.IsNullOrWhiteSpace(this.CursorImagePath)) this.CursorImagePath = PRESET_DEFAULT;
         }
 
         /// <summary>
-        /// 현재 Base64 문자열과 크기/투명도/클릭 상태(누름 시 90%)를 바탕으로 커서 비트맵을 생성하여 오버레이 폼에 적용합니다.
+        /// 상대/절대 경로를 실행 파일 기준 전체 경로로 변환합니다.
+        /// </summary>
+        private static string ResolveCursorImageFullPath(string imagePath)
+        {
+            if (string.IsNullOrWhiteSpace(imagePath))
+            {
+                return string.Empty;
+            }
+
+            string trimmed = imagePath.Trim().Trim('"');
+            if (Path.IsPathRooted(trimmed))
+            {
+                return Path.GetFullPath(trimmed);
+            }
+
+            return Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, trimmed));
+        }
+
+        /// <summary>
+        /// 지정한 이미지 파일 경로에서 비트맵을 안전하게 읽어옵니다.
+        /// </summary>
+        private static bool TryLoadBitmapFromImagePath(string imagePath, out Bitmap loadedBitmap)
+        {
+            loadedBitmap = null;
+            try
+            {
+                string fullPath = ResolveCursorImageFullPath(imagePath);
+                if (string.IsNullOrEmpty(fullPath) || !File.Exists(fullPath))
+                {
+                    return false;
+                }
+
+                // 파일 잠금을 피하기 위해 바이트 배열로 읽은 뒤 메모리 스트림에서 로드
+                byte[] fileBytes = File.ReadAllBytes(fullPath);
+                using (MemoryStream ms = new MemoryStream(fileBytes))
+                using (Image rawImage = Image.FromStream(ms))
+                {
+                    loadedBitmap = new Bitmap(rawImage);
+                }
+                return true;
+            }
+            catch
+            {
+                if (loadedBitmap != null)
+                {
+                    loadedBitmap.Dispose();
+                    loadedBitmap = null;
+                }
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// 현재 이미지 파일과 크기/투명도/클릭 상태(누름 시 90%)를 바탕으로 커서 비트맵을 생성하여 오버레이 폼에 적용합니다.
         /// </summary>
         private void SetCursor()
         {
             try
             {
-                string base64 = string.IsNullOrEmpty(this.CursorBase64)
+                string targetPath = string.IsNullOrWhiteSpace(this.CursorImagePath)
                     ? PRESET_DEFAULT
-                    : this.CursorBase64.Replace("\r", "").Replace("\n", "").Trim();
+                    : this.CursorImagePath.Trim();
 
-                byte[] buffer;
-                try
+                Bitmap sourceBitmap;
+                if (!TryLoadBitmapFromImagePath(targetPath, out sourceBitmap))
                 {
-                    buffer = Convert.FromBase64String(base64);
-                }
-                catch
-                {
-                    base64 = PRESET_DEFAULT;
-                    this.CursorBase64 = base64;
-                    buffer = Convert.FromBase64String(base64);
+                    if (!string.Equals(targetPath, PRESET_DEFAULT, StringComparison.OrdinalIgnoreCase)
+                        && TryLoadBitmapFromImagePath(PRESET_DEFAULT, out sourceBitmap))
+                    {
+                        this.CursorImagePath = PRESET_DEFAULT;
+                        this.UpdatePresetSelection();
+                    }
+                    else
+                    {
+                        return;
+                    }
                 }
 
                 double pressScale = this._isMousePressedCached ? 0.9 : 1.0;
                 int targetSize = Math.Max(1, (int)Math.Round(this.CursorSize * 2 * pressScale));
 
                 Bitmap nextBitmap;
-                using (MemoryStream memoryStream = new MemoryStream(buffer))
-                using (Bitmap bitmap = new Bitmap(memoryStream))
+                using (sourceBitmap)
                 {
-                    nextBitmap = new Bitmap(bitmap, new Size(targetSize, targetSize));
+                    nextBitmap = new Bitmap(sourceBitmap, new Size(targetSize, targetSize));
                 }
 
                 Bitmap previousBitmap = Form1.mBitmap_Mouse;
@@ -280,66 +334,71 @@ namespace TalesWeaver_Cursor_Assistance
         }
 
         /// <summary>
-        /// 입력된 Base64 이미지 유효성을 검사하고 커서를 교체합니다.
+        /// 지정한 이미지 파일 경로의 유효성을 검사하고 현재 커서 이미지로 적용합니다.
         /// </summary>
-        private void ApplyCursorBase64FromUi()
+        private bool TryApplyCursorImagePath(string imagePath)
+        {
+            string trimmed = string.IsNullOrWhiteSpace(imagePath) ? string.Empty : imagePath.Trim().Trim('"');
+            if (string.IsNullOrEmpty(trimmed))
+            {
+                MessageBox.Show("커서 이미지 파일 경로를 입력해주세요.", "Warning", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+                return false;
+            }
+
+            if (!TryLoadBitmapFromImagePath(trimmed, out Bitmap testBitmap))
+            {
+                MessageBox.Show("유효하지 않거나 찾을 수 없는 이미지 파일입니다: " + trimmed, "Error", MessageBoxButtons.OK, MessageBoxIcon.Hand);
+                return false;
+            }
+            testBitmap.Dispose();
+
+            this.CursorImagePath = trimmed;
+            this.UpdatePresetSelection();
+            this.SetCursor();
+            return true;
+        }
+
+        /// <summary>
+        /// 이미지 파일 찾아보기 버튼 클릭 시 파일 선택 대화상자를 엽니다.
+        /// </summary>
+        private void button_BrowseCursorImage_Click(object sender, EventArgs e)
         {
             try
             {
-                if (this.textBox_CursorBase64 == null) return;
-                string text = this.textBox_CursorBase64.Text.Replace("\r", "").Replace("\n", "").Trim();
-                if (string.IsNullOrEmpty(text))
+                using (OpenFileDialog dialog = new OpenFileDialog())
                 {
-                    MessageBox.Show("Base64 코드를 입력해주세요.", "Warning", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
-                    return;
-                }
+                    string resxDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resx");
+                    dialog.InitialDirectory = Directory.Exists(resxDir) ? resxDir : AppDomain.CurrentDomain.BaseDirectory;
+                    dialog.Title = "커서 이미지 파일 선택";
+                    dialog.Filter = "이미지 파일 (*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.ico)|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.ico|모든 파일 (*.*)|*.*";
+                    dialog.RestoreDirectory = true;
 
-                using (MemoryStream memoryStream = new MemoryStream(Convert.FromBase64String(text)))
-                using (new Bitmap(memoryStream))
-                {
-                }
+                    if (dialog.ShowDialog(this) == DialogResult.OK)
+                    {
+                        string selectedPath = dialog.FileName;
+                        string baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                        string fullBaseDir = Path.GetFullPath(baseDir)
+                            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+                            + Path.DirectorySeparatorChar;
+                        string fullSelected = Path.GetFullPath(selectedPath);
 
-                this.CursorBase64 = text;
-                this.textBox_CursorBase64.Text = text;
-                this.UpdatePresetSelection();
-                this.SetCursor();
+                        if (fullSelected.StartsWith(fullBaseDir, StringComparison.OrdinalIgnoreCase))
+                        {
+                            selectedPath = fullSelected.Substring(fullBaseDir.Length);
+                        }
+
+                        this.TryApplyCursorImagePath(selectedPath);
+                    }
+                }
             }
             catch (Exception ex)
             {
-                MessageBox.Show("유효하지 않은 Base64 이미지 코드입니다: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Hand);
+                MessageBox.Show("파일을 열 수 없습니다: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Hand);
             }
         }
 
         /// <summary>
-        /// 커서 Base64 입력란에서 Enter 키 입력 시 커서를 변경합니다.
-        /// </summary>
-        private void textBox_CursorBase64_KeyDown(object sender, KeyEventArgs e)
-        {
-            if (e.KeyCode == Keys.Return)
-            {
-                e.Handled = true;
-                e.SuppressKeyPress = true;
-                this.ApplyCursorBase64FromUi();
-            }
-        }
-
-        /// <summary>
-        /// Base64 변환 웹사이트 링크 클릭 시 기본 브라우저로 페이지를 엽니다.
-        /// </summary>
-        private void linkLabel_CursorUrl_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
-        {
-            try
-            {
-                Process.Start("https://www.base64.sh/ko/image-to-base64/");
-            }
-            catch (Exception ex)
-            {
-                MessageBox.Show("링크를 열 수 없습니다: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Hand);
-            }
-        }
-
-        /// <summary>
-        /// 커서 프리셋 콤보박스 선택 변경 시 프리셋 데이터를 반영하고 텍스트박스 편집 가능 여부를 제어합니다.
+        /// 커서 프리셋 콤보박스 선택 변경 시 프리셋 파일 경로를 반영하고 텍스트박스 편집 가능 여부를 제어합니다.
         /// </summary>
         private void comboBox_CursorPreset_SelectedIndexChanged(object sender, EventArgs e)
         {
@@ -351,66 +410,55 @@ namespace TalesWeaver_Cursor_Assistance
             string selected = this.comboBox_CursorPreset.SelectedItem?.ToString();
             if (selected == "기본 커서 (Default)")
             {
-                this.CursorBase64 = PRESET_DEFAULT;
-                if (this.textBox_CursorBase64 != null)
-                {
-                    this.textBox_CursorBase64.Text = PRESET_DEFAULT;
-                    this.textBox_CursorBase64.ReadOnly = true;
-                }
+                this.CursorImagePath = PRESET_DEFAULT;
                 this.SetCursor();
             }
             else if (selected == "옐로 커서 (Yellow)")
             {
-                this.CursorBase64 = PRESET_YELLOW;
-                if (this.textBox_CursorBase64 != null)
-                {
-                    this.textBox_CursorBase64.Text = PRESET_YELLOW;
-                    this.textBox_CursorBase64.ReadOnly = true;
-                }
+                this.CursorImagePath = PRESET_YELLOW;
                 this.SetCursor();
             }
             else if (selected == "레드 커서 (Red)")
             {
-                this.CursorBase64 = PRESET_RED;
-                if (this.textBox_CursorBase64 != null)
-                {
-                    this.textBox_CursorBase64.Text = PRESET_RED;
-                    this.textBox_CursorBase64.ReadOnly = true;
-                }
+                this.CursorImagePath = PRESET_RED;
                 this.SetCursor();
-            }
-            else if (selected == "직접 입력 (Custom)" && this.textBox_CursorBase64 != null)
-            {
-                this.textBox_CursorBase64.ReadOnly = false;
             }
         }
 
+        private static bool IsSameImagePath(string left, string right)
+        {
+            if (string.IsNullOrWhiteSpace(left) || string.IsNullOrWhiteSpace(right))
+            {
+                return false;
+            }
+            return string.Equals(
+                ResolveCursorImageFullPath(left),
+                ResolveCursorImageFullPath(right),
+                StringComparison.OrdinalIgnoreCase);
+        }
+
         /// <summary>
-        /// 현재 적용된 CursorBase64 값에 맞춰 프리셋 콤보박스와 텍스트박스 읽기 전용 상태를 동기화합니다.
+        /// 현재 적용된 CursorImagePath 값에 맞춰 프리셋 콤보박스와 텍스트박스 읽기 전용 상태를 동기화합니다.
         /// </summary>
         private void UpdatePresetSelection()
         {
             if (this.comboBox_CursorPreset == null) return;
 
-            if (this.CursorBase64 == PRESET_DEFAULT)
+            if (IsSameImagePath(this.CursorImagePath, PRESET_DEFAULT))
             {
                 this.comboBox_CursorPreset.SelectedItem = "기본 커서 (Default)";
-                if (this.textBox_CursorBase64 != null) this.textBox_CursorBase64.ReadOnly = true;
             }
-            else if (this.CursorBase64 == PRESET_YELLOW)
+            else if (IsSameImagePath(this.CursorImagePath, PRESET_YELLOW))
             {
                 this.comboBox_CursorPreset.SelectedItem = "옐로 커서 (Yellow)";
-                if (this.textBox_CursorBase64 != null) this.textBox_CursorBase64.ReadOnly = true;
             }
-            else if (this.CursorBase64 == PRESET_RED)
+            else if (IsSameImagePath(this.CursorImagePath, PRESET_RED))
             {
                 this.comboBox_CursorPreset.SelectedItem = "레드 커서 (Red)";
-                if (this.textBox_CursorBase64 != null) this.textBox_CursorBase64.ReadOnly = true;
             }
             else
             {
-                this.comboBox_CursorPreset.SelectedItem = "직접 입력 (Custom)";
-                if (this.textBox_CursorBase64 != null) this.textBox_CursorBase64.ReadOnly = false;
+                this.comboBox_CursorPreset.SelectedIndex = -1;
             }
         }
         #endregion
