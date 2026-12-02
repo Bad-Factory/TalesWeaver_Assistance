@@ -909,5 +909,24 @@ namespace TalesWeaver_Cursor_Assistance
         {
         }
         #endregion
+
+        /// <summary>
+        /// 하단 GitHub 링크 클릭 시 기본 브라우저로 저장소 페이지를 엽니다.
+        /// </summary>
+        private void linkLabel_GitHub_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = "https://github.com/Bad-Factory/TalesWeaver_Cursor_Assistance",
+                    UseShellExecute = true
+                });
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("GitHub 링크를 열 수 없습니다: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Hand);
+            }
+        }
     }
 }
