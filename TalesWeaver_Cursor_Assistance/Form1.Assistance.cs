@@ -10,7 +10,7 @@ namespace TalesWeaver_Cursor_Assistance
 {
     public partial class Form1
     {
-        #region [1. 편의 기능(키 치환 및 현재시간 오버레이) 필드 및 상태 변수]
+        #region [1. 편의 기능 필드 및 상태 변수]
         /// <summary>키 치환 기능 활성화 여부</summary>
         private bool _spaceToEnterEnabled = true;
         /// <summary>숫자 키(1~5) 입력 후 Space를 Enter로 변환할 유지 시간(ms, 최대 2000)</summary>
@@ -42,7 +42,7 @@ namespace TalesWeaver_Cursor_Assistance
         /// <summary>마우스 투과 레이어드 현재시간 오버레이 폼</summary>
         private GdiForm _clockOverlayForm;
         /// <summary>현재시간 및 위치 갱신 타이머</summary>
-        private Timer _clockOverlayTimer;
+        private System.Windows.Forms.Timer _clockOverlayTimer;
         /// <summary>마지막으로 그린 시간 문자열 캐시</summary>
         private string _lastRenderedClockText = string.Empty;
         /// <summary>마지막으로 적용한 오버레이 좌표 캐시</summary>
@@ -137,6 +137,7 @@ namespace TalesWeaver_Cursor_Assistance
             }
 
             this.UpdateClockOpacityLabel();
+            this.ApplyQuickSlotSettingsFromUi();
             this.SyncClockOverlayState(forceRedraw: true);
         }
 
@@ -284,7 +285,7 @@ namespace TalesWeaver_Cursor_Assistance
         {
             if (this._clockOverlayTimer != null) return;
 
-            this._clockOverlayTimer = new Timer
+            this._clockOverlayTimer = new System.Windows.Forms.Timer
             {
                 Interval = CLOCK_TIMER_INTERVAL_MS
             };
@@ -402,7 +403,7 @@ namespace TalesWeaver_Cursor_Assistance
         {
             const float cornerRadius = 8f;       // 바깥 모서리 둥근 정도(px)
             const float outerBorderWidth = 1.5f; // 바깥쪽 검정 외곽선 두께(px) - 2f~3.5f 범위로 조절 가능
-            const float innerBorderWidth = 1.5f;   // 안쪽 #b5a6f7 외곽선 두께(px)
+            const float innerBorderWidth = 1.5f; // 안쪽 #b5a6f7 외곽선 두께(px)
 
             Bitmap bmp = new Bitmap(CLOCK_OVERLAY_WIDTH, CLOCK_OVERLAY_HEIGHT, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
             using (Graphics g = Graphics.FromImage(bmp))
@@ -590,6 +591,11 @@ namespace TalesWeaver_Cursor_Assistance
                     int vkCode = Marshal.ReadInt32(lParam);
 
                     if (this.TryToggleSkillOverlayByHotkey((Keys)vkCode))
+                    {
+                        return CallNextHookEx(this._keyboardHookId, nCode, wParam, lParam);
+                    }
+
+                    if (this.TryTriggerQuickSlotByHotkey((Keys)vkCode))
                     {
                         return CallNextHookEx(this._keyboardHookId, nCode, wParam, lParam);
                     }

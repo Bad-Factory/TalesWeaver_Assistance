@@ -117,6 +117,8 @@ namespace TalesWeaver_Cursor_Assistance
             int cx,
             int cy,
             uint uFlags);
+        [DllImport("user32.dll")]
+        private static extern short GetAsyncKeyState(int vKey);
         #endregion
 
         #endregion
@@ -147,6 +149,7 @@ namespace TalesWeaver_Cursor_Assistance
             this.InitializeConvenienceModule();
 
             this.InitializeComponent();
+            this.InitializeQuickSlotModule();
 
             this.Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         }
@@ -171,6 +174,7 @@ namespace TalesWeaver_Cursor_Assistance
                 this.InitCursorUiOnLoad();
                 this.InitSkillUiOnLoad();
                 this.InitConvenienceUiOnLoad();
+                this.InitQuickSlotUiOnLoad();
 
                 if (this.notifyIcon1 != null && this.Icon != null)
                 {
@@ -213,6 +217,7 @@ namespace TalesWeaver_Cursor_Assistance
                 this.InitStartupOptionsUiOnLoad();
                 this.InitCursorUiOnShown();
                 this.InitSkillUiOnShown();
+                this.SyncQuickSlotHotkeyUi();
                 this.UpdateOverlayVisibilityByFocus(forceRefresh: true);
             }
             this.mIsLoadForm = true;
@@ -252,6 +257,7 @@ namespace TalesWeaver_Cursor_Assistance
                 this.DisposeCursorModule();
                 this.DisposeSkillModule();
                 this.DisposeClockOverlay();
+                this.StopQuickSlotWorker();
             }
             catch (Exception)
             {
@@ -582,7 +588,8 @@ namespace TalesWeaver_Cursor_Assistance
                         }
                         else if (!this.TryLoadCursorSetting(key, value)
                               && !this.TryLoadSkillSetting(key, value)
-                              && !this.TryLoadConvenienceSetting(key, value))
+                              && !this.TryLoadConvenienceSetting(key, value)
+                              && !this.TryLoadQuickSlotSetting(key, value))
                         {
                             this.TryLoadStartMinimizedSetting(key, value);
                         }
@@ -596,6 +603,7 @@ namespace TalesWeaver_Cursor_Assistance
             this.NormalizeCursorSettings();
             this.NormalizeSkillSettings();
             this.NormalizeConvenienceSettings();
+            this.NormalizeQuickSlotSettings();
         }
 
         /// <summary>
@@ -616,7 +624,7 @@ namespace TalesWeaver_Cursor_Assistance
                 string attackColorValue = ColorTranslator.ToHtml(this.Skill_AttackRangeColor);
 
                 string contents = string.Format(
-                    "OnlyWhenTalesWeaverRunning={0}\nSize={1}\nOpacity={2}\nCursor={3}\nSkillEnable_UserRange={4}\nSkillEnable_StraightRange={5}\nSkillEnable_CustomRange={6}\nSkill_RangeColor={7}\nSkill_AttackRangeColor={8}\nSkill_RangeExtension={9}\nSkill_RangeExtensionItem={10}\nSkill_Range={11}\nSkill_AttackRange={12}\nSkill_RangeOpacity={13}\nSpaceToEnter_Enable={14}\nSpaceToEnter_DurationMs={15}\nStartMinimizedToTray={16}\nSkillOverlay_Enable={17}\nSkillOverlay_Hotkey={18}\nClockOverlay_Enable={19}\nClockOverlay_Opacity={20}",
+                    "OnlyWhenTalesWeaverRunning={0}\nSize={1}\nOpacity={2}\nCursor={3}\nSkillEnable_UserRange={4}\nSkillEnable_StraightRange={5}\nSkillEnable_CustomRange={6}\nSkill_RangeColor={7}\nSkill_AttackRangeColor={8}\nSkill_RangeExtension={9}\nSkill_RangeExtensionItem={10}\nSkill_Range={11}\nSkill_AttackRange={12}\nSkill_RangeOpacity={13}\nSpaceToEnter_Enable={14}\nSpaceToEnter_DurationMs={15}\nStartMinimizedToTray={16}\nSkillOverlay_Enable={17}\nSkillOverlay_Hotkey={18}\nClockOverlay_Enable={19}\nClockOverlay_Opacity={20}\nQuickSlot_Enable={21}\nQuickSlot_DelayMs={22}\nQuickSlot_Hotkey={23}\nQuickSlot_Keys={24}\nCursorOverlay_Enable={25}",
                     new object[]
                     {
                         this._onlyWhenTalesWeaverRunning,
@@ -639,7 +647,12 @@ namespace TalesWeaver_Cursor_Assistance
                         this._skillOverlayEnabled,
                         (int)this._skillOverlayHotkey,
                         this._clockOverlayEnabled,
-                        this._clockOverlayOpacity
+                        this._clockOverlayOpacity,
+                        this._quickSlotEnabled,
+                        this._quickSlotDelayMs,
+                        (int)this._quickSlotHotkey,
+                        this.GetQuickSlotKeysConfigString(),
+                        this._cursorOverlayEnabled
                     });
                 File.WriteAllText(this.configPath, contents);
             }

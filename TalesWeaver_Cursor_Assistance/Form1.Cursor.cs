@@ -10,6 +10,8 @@ namespace TalesWeaver_Cursor_Assistance
     public partial class Form1
     {
         #region [1. 커서 오버레이 필드 및 상태 변수]
+        /// <summary>커서 오버레이 사용 여부 (기본값: true = 활성)</summary>
+        private bool _cursorOverlayEnabled = true;
         /// <summary>마우스 커서 오버레이를 표시하는 GDI 투명 폼</summary>
         private GdiForm mCursorForm;
         /// <summary>현재 렌더링 중인 마우스 커서 비트맵 캐시</summary>
@@ -32,7 +34,7 @@ namespace TalesWeaver_Cursor_Assistance
         private void InitializeCursorModule()
         {
             this.mCursorForm = new GdiForm();
-            this.CursorSize = 40;
+            this.CursorSize = 80;
             this.CursorOpacity = byte.MaxValue;
         }
 
@@ -47,6 +49,7 @@ namespace TalesWeaver_Cursor_Assistance
             this._isMousePressedCached = IsAnyMouseButtonPressed();
             this.UpdatePresetSelection();
             this.SetCursor();
+            this.SyncCursorOverlayEnableUi();
         }
 
         /// <summary>
@@ -58,6 +61,7 @@ namespace TalesWeaver_Cursor_Assistance
             if (this.Mouse_Opacity != null) this.Mouse_Opacity.Value = this.CursorOpacity;
             this.UpdatePresetSelection();
             this.SetCursor();
+            this.SyncCursorOverlayEnableUi();
         }
 
         /// <summary>
@@ -80,6 +84,25 @@ namespace TalesWeaver_Cursor_Assistance
         #endregion
 
         #region [3. 커서 오버레이 표시, 위치 추적 및 클릭 상태 동기화]
+        private void SyncCursorOverlayEnableUi()
+        {
+            if (this.button_CursorOverlay_Enable == null) return;
+
+            this.button_CursorOverlay_Enable.UseVisualStyleBackColor = false;
+            if (this._cursorOverlayEnabled)
+            {
+                this.button_CursorOverlay_Enable.Text = "활성";
+                this.button_CursorOverlay_Enable.BackColor = Color.FromArgb(212, 237, 218);
+                this.button_CursorOverlay_Enable.ForeColor = Color.FromArgb(21, 87, 36);
+            }
+            else
+            {
+                this.button_CursorOverlay_Enable.Text = "비활성";
+                this.button_CursorOverlay_Enable.BackColor = Color.FromArgb(240, 240, 240);
+                this.button_CursorOverlay_Enable.ForeColor = SystemColors.ControlText;
+            }
+        }
+
         /// <summary>
         /// 커서 오버레이를 숨깁니다.
         /// </summary>
@@ -96,7 +119,11 @@ namespace TalesWeaver_Cursor_Assistance
         /// </summary>
         private void ShowCursorOverlay()
         {
-            if (this.mCursorForm == null || Form1.mBitmap_Mouse == null) return;
+            if (!this._cursorOverlayEnabled || this.mCursorForm == null || Form1.mBitmap_Mouse == null)
+            {
+                this.HideCursorOverlay();
+                return;
+            }
 
             if (!this.mCursorForm.IsHandleCreated)
             {
@@ -115,11 +142,10 @@ namespace TalesWeaver_Cursor_Assistance
         /// </summary>
         private void UpdateCursorPosition(int x, int y)
         {
-            if (this.mCursorForm != null)
-            {
-                this.mCursorForm.Left = x - 1;
-                this.mCursorForm.Top = y - 1;
-            }
+            if (!this._cursorOverlayEnabled || this.mCursorForm == null) return;
+
+            this.mCursorForm.Left = x - 1;
+            this.mCursorForm.Top = y - 1;
         }
 
         /// <summary>
@@ -192,6 +218,11 @@ namespace TalesWeaver_Cursor_Assistance
             if (key == "Cursor" && !string.IsNullOrWhiteSpace(value))
             {
                 this.CursorImagePath = value.Trim().Trim('"');
+                return true;
+            }
+            if (key == "CursorOverlay_Enable" && bool.TryParse(value, out bool parsedCursorEnable))
+            {
+                this._cursorOverlayEnabled = parsedCursorEnable;
                 return true;
             }
             return false;
@@ -435,7 +466,7 @@ namespace TalesWeaver_Cursor_Assistance
 
                 bool isPressed = this._isMousePressedCached;
                 double pressScale = isPressed ? 0.9 : 1.0;
-                int targetSize = Math.Max(1, (int)Math.Round(this.CursorSize * 2 * pressScale));
+                int targetSize = Math.Max(1, (int)Math.Round(this.CursorSize * pressScale));
 
                 Bitmap nextBitmap;
                 using (sourceBitmap)
@@ -484,6 +515,23 @@ namespace TalesWeaver_Cursor_Assistance
             {
                 MessageBox.Show("투명도 조절 중 오류 발생: " + ex.Message);
             }
+        }
+
+        /// <summary>
+        /// "사용자 커서 (Custom)" 선택 여부에 따라 파일 선택 버튼의 활성화 상태를 동기화합니다.
+        /// </summary>
+        private void SyncBrowseCursorImageButtonState()
+        {
+            if (this.button_BrowseCursorImage == null || this.comboBox_CursorPreset == null)
+            {
+                return;
+            }
+
+            string selected = this.comboBox_CursorPreset.SelectedItem?.ToString();
+            this.button_BrowseCursorImage.Enabled = string.Equals(
+                selected,
+                "사용자 커서 (Custom)",
+                StringComparison.Ordinal);
         }
 
         /// <summary>
@@ -551,11 +599,18 @@ namespace TalesWeaver_Cursor_Assistance
         }
 
         /// <summary>
-        /// 커서 프리셋 콤보박스 선택 변경 시 프리셋 파일 경로를 반영하고 텍스트박스 편집 가능 여부를 제어합니다.
+        /// 커서 프리셋 콤보박스 선택 변경 시 프리셋 파일 경로를 반영하고 파일 선택 버튼 상태를 제어합니다.
         /// </summary>
         private void comboBox_CursorPreset_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (!this.mIsLoadForm || this.comboBox_CursorPreset == null)
+            if (this.comboBox_CursorPreset == null)
+            {
+                return;
+            }
+
+            this.SyncBrowseCursorImageButtonState();
+
+            if (!this.mIsLoadForm)
             {
                 return;
             }
@@ -579,7 +634,7 @@ namespace TalesWeaver_Cursor_Assistance
         }
 
         /// <summary>
-        /// 현재 적용된 CursorImagePath 값에 맞춰 프리셋 콤보박스와 텍스트박스 읽기 전용 상태를 동기화합니다.
+        /// 현재 적용된 CursorImagePath 값에 맞춰 프리셋 콤보박스와 파일 선택 버튼 활성 상태를 동기화합니다.
         /// </summary>
         private void UpdatePresetSelection()
         {
@@ -599,7 +654,33 @@ namespace TalesWeaver_Cursor_Assistance
             }
             else
             {
-                this.comboBox_CursorPreset.SelectedIndex = -1;
+                this.comboBox_CursorPreset.SelectedItem = "사용자 커서 (Custom)";
+                this.comboBox_CursorPreset.Text = this.CursorImagePath ?? string.Empty;
+            }
+
+            this.SyncBrowseCursorImageButtonState();
+        }
+
+        private void button_CursorOverlay_Enable_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                this._cursorOverlayEnabled = !this._cursorOverlayEnabled;
+                this.SyncCursorOverlayEnableUi();
+
+                if (!this._cursorOverlayEnabled)
+                {
+                    this.HideCursorOverlay();
+                }
+                else if (this.mIsLoadForm && this.IsFeatureActiveNow())
+                {
+                    this.SetCursor();
+                    this.ShowCursorOverlay();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("커서 오버레이 사용 상태 변경 실패: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Hand);
             }
         }
         #endregion
