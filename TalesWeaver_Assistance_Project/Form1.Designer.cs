@@ -246,9 +246,9 @@
             this.button_QuickSlot_Enable.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Bold, global::System.Drawing.GraphicsUnit.Point, 0);
             this.button_QuickSlot_Enable.Location = new global::System.Drawing.Point(15, 28);
             this.button_QuickSlot_Enable.Name = "button_QuickSlot_Enable";
-            this.button_QuickSlot_Enable.Size = new global::System.Drawing.Size(148, 28);
+            this.button_QuickSlot_Enable.Size = new global::System.Drawing.Size(148, 26);
             this.button_QuickSlot_Enable.TabIndex = 0;
-            this.button_QuickSlot_Enable.Text = "비활성";
+            this.button_QuickSlot_Enable.Text = "활성";
             this.button_QuickSlot_Enable.UseCompatibleTextRendering = true;
             this.button_QuickSlot_Enable.UseVisualStyleBackColor = false;
             this.button_QuickSlot_Enable.Click += new System.EventHandler(this.button_QuickSlot_Enable_Click);
@@ -258,7 +258,7 @@
             this.textBox_QuickSlot_Hotkey.Location = new global::System.Drawing.Point(169, 28);
             this.textBox_QuickSlot_Hotkey.Name = "textBox_QuickSlot_Hotkey";
             this.textBox_QuickSlot_Hotkey.ReadOnly = true;
-            this.textBox_QuickSlot_Hotkey.Size = new global::System.Drawing.Size(146, 28);
+            this.textBox_QuickSlot_Hotkey.Size = new global::System.Drawing.Size(146, 26);
             this.textBox_QuickSlot_Hotkey.TabIndex = 1;
             this.textBox_QuickSlot_Hotkey.Text = "단축키 입력";
             this.textBox_QuickSlot_Hotkey.TextAlign = global::System.Windows.Forms.HorizontalAlignment.Center;
@@ -272,7 +272,7 @@
                 int row = i / 6;
                 int col = i % 6;
                 global::System.Windows.Forms.Button btn = new global::System.Windows.Forms.Button();
-                btn.Font = new global::System.Drawing.Font("Segoe UI", 7.5f, global::System.Drawing.FontStyle.Bold, global::System.Drawing.GraphicsUnit.Point, 0);
+                btn.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Bold, global::System.Drawing.GraphicsUnit.Point, 0);
                 btn.Location = new global::System.Drawing.Point(15 + col * 50, 72 + row * 41);
                 btn.Name = $"button_QuickSlot_F{i + 1}";
                 btn.Size = new global::System.Drawing.Size(46, 30);
@@ -340,7 +340,7 @@
             this.button_SkillOverlay_Enable.Name = "button_SkillOverlay_Enable";
             this.button_SkillOverlay_Enable.Size = new global::System.Drawing.Size(148, 26);
             this.button_SkillOverlay_Enable.TabIndex = 0;
-            this.button_SkillOverlay_Enable.Text = "비활성";
+            this.button_SkillOverlay_Enable.Text = "활성";
             this.button_SkillOverlay_Enable.UseCompatibleTextRendering = true;
             this.button_SkillOverlay_Enable.UseVisualStyleBackColor = false;
             this.button_SkillOverlay_Enable.Click += new System.EventHandler(this.button_SkillOverlay_Enable_Click);
@@ -606,15 +606,18 @@
             #region [2-8. 하단 링크 및 시작 프로그램/저장 버튼 UI 배치 (하단 좌하 / 하단 우하)]
             // 프로젝트 GitHub 저장소 이동 링크 라벨
             this.linkLabel_GitHub.AutoSize = true;
-            this.linkLabel_GitHub.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Underline, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.linkLabel_GitHub.Location = new global::System.Drawing.Point(15, 552);
+            this.linkLabel_GitHub.Cursor = global::System.Windows.Forms.Cursors.Hand;
+            this.linkLabel_GitHub.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
+            this.linkLabel_GitHub.LinkBehavior = global::System.Windows.Forms.LinkBehavior.HoverUnderline;
+            this.linkLabel_GitHub.LinkColor = global::System.Drawing.Color.FromArgb(65, 105, 160);
+            this.linkLabel_GitHub.ActiveLinkColor = global::System.Drawing.Color.FromArgb(35, 75, 130);
+            this.linkLabel_GitHub.Location = new global::System.Drawing.Point(15, 554);
             this.linkLabel_GitHub.Name = "linkLabel_GitHub";
-            this.linkLabel_GitHub.Size = new global::System.Drawing.Size(180, 20);
-            this.linkLabel_GitHub.TabIndex = 8;
-            this.linkLabel_GitHub.TabStop = true;
-            this.linkLabel_GitHub.Text = "Bad-Factory (GitHub)";
+            this.linkLabel_GitHub.Text = "GitHub · Bad-Factory";
             this.linkLabel_GitHub.UseCompatibleTextRendering = true;
             this.linkLabel_GitHub.LinkClicked += new global::System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.linkLabel_GitHub_LinkClicked);
+            this.linkLabel_GitHub.MouseEnter += new System.EventHandler(this.linkLabel_GitHub_MouseEnter);
+            this.linkLabel_GitHub.MouseLeave += new System.EventHandler(this.linkLabel_GitHub_MouseLeave);
 
             // Windows 시작 프로그램 자동 실행 등록 체크박스
             this.checkBox_RunAtStartup.AutoSize = true;

@@ -273,17 +273,18 @@ namespace TalesWeaver_Assistance
         {
             if (this.button_QuickSlot_Enable == null) return;
 
+            this.button_QuickSlot_Enable.UseVisualStyleBackColor = false;
             if (this._quickSlotEnabled)
             {
                 this.button_QuickSlot_Enable.Text = "활성";
-                this.button_QuickSlot_Enable.BackColor = Color.FromArgb(212, 237, 218);
-                this.button_QuickSlot_Enable.ForeColor = Color.FromArgb(21, 87, 36);
+                this.button_QuickSlot_Enable.BackColor = StormyIceTint;
+                this.button_QuickSlot_Enable.ForeColor = StormyDarkNavy;
             }
             else
             {
                 this.button_QuickSlot_Enable.Text = "비활성";
-                this.button_QuickSlot_Enable.BackColor = Color.FromArgb(240, 240, 240);
-                this.button_QuickSlot_Enable.ForeColor = SystemColors.ControlText;
+                this.button_QuickSlot_Enable.BackColor = StormyCardBg;
+                this.button_QuickSlot_Enable.ForeColor = StormySteel;
             }
         }
 
