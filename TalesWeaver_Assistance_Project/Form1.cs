@@ -155,19 +155,14 @@ namespace TalesWeaver_Assistance
         #region [1-5. 테마 상수]
         /// <summary>Stormy morning 팔레트의 폼 배경색입니다.</summary>
         private static readonly Color StormySurfaceBg = Color.FromArgb(244, 248, 252);
-
         /// <summary>Stormy morning 팔레트의 비활성 버튼 및 카드 배경색입니다.</summary>
         private static readonly Color StormyCardBg = Color.FromArgb(236, 244, 252);
-
         /// <summary>Stormy morning 팔레트의 아이스 블루(#BDDDFC) 틴트 색상입니다.</summary>
         private static readonly Color StormyIceTint = Color.FromArgb(189, 221, 252);
-
         /// <summary>Stormy morning 팔레트의 스카이 블루(#88BDF2) 강조 색상입니다.</summary>
         private static readonly Color StormySkyAccent = Color.FromArgb(136, 189, 242);
-
         /// <summary>Stormy morning 팔레트의 스틸 블루(#6A89A7) 보조 색상입니다.</summary>
         private static readonly Color StormySteel = Color.FromArgb(106, 137, 167);
-
         /// <summary>Stormy morning 팔레트의 다크 슬레이트 네이비(#384959) 주 텍스트 및 강조 색상입니다.</summary>
         private static readonly Color StormyDarkNavy = Color.FromArgb(56, 73, 89);
         #endregion

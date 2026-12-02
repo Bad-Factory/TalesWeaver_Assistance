@@ -537,7 +537,7 @@
             this.checkBox_SpaceToEnter_Enable.Name = "checkBox_SpaceToEnter_Enable";
             this.checkBox_SpaceToEnter_Enable.Size = new global::System.Drawing.Size(250, 24);
             this.checkBox_SpaceToEnter_Enable.TabIndex = 0;
-            this.checkBox_SpaceToEnter_Enable.Text = "Space → Enter 치환 (1~5 키) 기능 사용";
+            this.checkBox_SpaceToEnter_Enable.Text = "Space → Enter 치환 (1~5 키)";
             this.checkBox_SpaceToEnter_Enable.UseVisualStyleBackColor = true;
             this.checkBox_SpaceToEnter_Enable.CheckedChanged += new System.EventHandler(this.checkBox_SpaceToEnter_Enable_CheckedChanged);
 
@@ -577,7 +577,7 @@
             this.checkBox_ClockOverlay_Enable.Name = "checkBox_ClockOverlay_Enable";
             this.checkBox_ClockOverlay_Enable.Size = new global::System.Drawing.Size(160, 24);
             this.checkBox_ClockOverlay_Enable.TabIndex = 4;
-            this.checkBox_ClockOverlay_Enable.Text = "현재시간 오버레이 표시";
+            this.checkBox_ClockOverlay_Enable.Text = "현재시간 오버레이";
             this.checkBox_ClockOverlay_Enable.UseVisualStyleBackColor = true;
             this.checkBox_ClockOverlay_Enable.CheckedChanged += new System.EventHandler(this.checkBox_ClockOverlay_Enable_CheckedChanged);
 
@@ -599,7 +599,7 @@
             this.label_ClockOverlay_Opacity.Name = "label_ClockOverlay_Opacity";
             this.label_ClockOverlay_Opacity.Size = new global::System.Drawing.Size(165, 20);
             this.label_ClockOverlay_Opacity.TabIndex = 6;
-            this.label_ClockOverlay_Opacity.Text = "현재시간 오버레이 투명도";
+            this.label_ClockOverlay_Opacity.Text = "오버레이 투명도";
             this.label_ClockOverlay_Opacity.UseCompatibleTextRendering = true;
             #endregion
 
