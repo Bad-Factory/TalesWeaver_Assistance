@@ -5,7 +5,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
-[assembly: AssemblyVersion("2.3.0")]
+[assembly: AssemblyVersion("3.0.0")]
 [assembly: AssemblyTitle("TalesWeaver Assistance Tool")]
 [assembly: AssemblyDescription("")]
 [assembly: AssemblyConfiguration("")]
@@ -15,4 +15,4 @@ using System.Runtime.Versioning;
 [assembly: AssemblyTrademark("")]
 [assembly: ComVisible(false)]
 [assembly: Guid("248571dd-e34d-4514-a850-73e10b1ae994")]
-[assembly: AssemblyFileVersion("2.3.0")]
+[assembly: AssemblyFileVersion("3.0.0")]

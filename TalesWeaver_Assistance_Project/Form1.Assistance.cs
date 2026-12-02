@@ -24,6 +24,13 @@ namespace TalesWeaver_Assistance
         /// <summary>등록된 전역 저수준 키보드 후크(WH_KEYBOARD_LL) 핸들</summary>
         private IntPtr _keyboardHookId = IntPtr.Zero;
 
+        /// <summary>일반 키 업 윈도우 메시지(WM_KEYUP)</summary>
+        private const int WM_KEYUP = 0x0101;
+        /// <summary>시스템 키 업(Alt 조합 등) 윈도우 메시지(WM_SYSKEYUP)</summary>
+        private const int WM_SYSKEYUP = 0x0105;
+        /// <summary>현재 눌린 상태로 기록된 퀵슬롯 단축키(키를 떼기 전 반복 트리거 방지용)</summary>
+        private Keys _activeQuickSlotDownKey = Keys.None;
+
         /// <summary>현재시간 오버레이 너비(px)</summary>
         private const int CLOCK_OVERLAY_WIDTH = 220;
         /// <summary>현재시간 오버레이 높이(px)</summary>
@@ -640,27 +647,53 @@ namespace TalesWeaver_Assistance
         /// <summary>
         /// 전역 저수준 키보드 후크 콜백 메서드입니다.
         /// 1) 스킬 범위 오버레이 토글 단축키 처리
-        /// 2) 퀵슬롯 빠른 사용 실행 단축키 처리
+        /// 2) 퀵슬롯 빠른 사용 실행 단축키 1회성 처리(자동 반복 및 키 유지 중 재트리거 방지)
         /// 3) 기능 활성 상태에서 숫자키(1~5) 입력 후 지정 유지 시간 이내에 눌린 Space 키를 Enter 키로 치환
         /// </summary>
+        /// <param name="nCode">후크 프로시저가 메시지를 처리할지 결정하는 후크 코드입니다.</param>
+        /// <param name="wParam">키보드 메시지 식별자(<c>WM_KEYDOWN</c>, <c>WM_KEYUP</c> 등)입니다.</param>
+        /// <param name="lParam">키보드 이벤트 상세 정보(<c>KBDLLHOOKSTRUCT</c>) 포인터입니다.</param>
+        /// <returns>후크 체인의 다음 프로시저 반환값 또는 입력 차단 시 비영(non-zero) 핸들 값입니다.</returns>
         private IntPtr KeyboardHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
         {
             if (nCode >= 0)
             {
                 int msg = wParam.ToInt32();
-                if (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN)
-                {
-                    int vkCode = Marshal.ReadInt32(lParam);
-                    Keys keyWithModifiers = GetCurrentModifierKeys() | (Keys)vkCode;
+                int vkCode = Marshal.ReadInt32(lParam);
+                Keys rawKey = (Keys)vkCode;
+                Keys keyWithModifiers = GetCurrentModifierKeys() | rawKey;
 
+                if (msg == WM_KEYUP || msg == WM_SYSKEYUP)
+                {
+                    if (this.IsQuickSlotReleaseKey(rawKey))
+                    {
+                        this._activeQuickSlotDownKey = Keys.None;
+                    }
+                }
+                else if (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN)
+                {
                     // 1. 스킬 범위 오버레이 토글 단축키 확인
-                    if (this.TryToggleSkillOverlayByHotkey((Keys)vkCode))
+                    if (this.TryToggleSkillOverlayByHotkey(rawKey))
                     {
                         return CallNextHookEx(this._keyboardHookId, nCode, wParam, lParam);
                     }
 
-                    // 2. 퀵슬롯 빠른 사용 단축키 확인 (수식키 조합 포함 대응)
-                    if (this.TryTriggerQuickSlotByHotkey(keyWithModifiers) || this.TryTriggerQuickSlotByHotkey((Keys)vkCode))
+                    // 2. 퀵슬롯 빠른 사용 단축키 확인 (1회성 입력: 키를 떼기 전 반복 KeyDown 차단)
+                    if (this._activeQuickSlotDownKey == Keys.None)
+                    {
+                        if (this.TryTriggerQuickSlotByHotkey(keyWithModifiers))
+                        {
+                            this._activeQuickSlotDownKey = keyWithModifiers;
+                            return CallNextHookEx(this._keyboardHookId, nCode, wParam, lParam);
+                        }
+
+                        if (this.TryTriggerQuickSlotByHotkey(rawKey))
+                        {
+                            this._activeQuickSlotDownKey = rawKey;
+                            return CallNextHookEx(this._keyboardHookId, nCode, wParam, lParam);
+                        }
+                    }
+                    else if (keyWithModifiers == this._activeQuickSlotDownKey || rawKey == this._activeQuickSlotDownKey)
                     {
                         return CallNextHookEx(this._keyboardHookId, nCode, wParam, lParam);
                     }
@@ -695,6 +728,39 @@ namespace TalesWeaver_Assistance
             }
 
             return CallNextHookEx(this._keyboardHookId, nCode, wParam, lParam);
+        }
+
+        /// <summary>
+        /// 올라온 키(<paramref name="releasedKey"/>)가 현재 눌림 상태로 기록된 퀵슬롯 단축키(주 키 또는 수식키)에 해당하는지 확인합니다.
+        /// </summary>
+        /// <param name="releasedKey">키 업 이벤트가 발생한 키 코드입니다.</param>
+        /// <returns>눌림 상태를 해제해야 하는 키이면 <c>true</c>, 아니면 <c>false</c>를 반환합니다.</returns>
+        private bool IsQuickSlotReleaseKey(Keys releasedKey)
+        {
+            if (this._activeQuickSlotDownKey == Keys.None) return false;
+
+            Keys mainKey = this._activeQuickSlotDownKey & Keys.KeyCode;
+            if (releasedKey == this._activeQuickSlotDownKey || releasedKey == mainKey)
+            {
+                return true;
+            }
+
+            if (releasedKey == Keys.ControlKey || releasedKey == Keys.LControlKey || releasedKey == Keys.RControlKey)
+            {
+                return this._activeQuickSlotDownKey.HasFlag(Keys.Control);
+            }
+
+            if (releasedKey == Keys.Menu || releasedKey == Keys.LMenu || releasedKey == Keys.RMenu)
+            {
+                return this._activeQuickSlotDownKey.HasFlag(Keys.Alt);
+            }
+
+            if (releasedKey == Keys.ShiftKey || releasedKey == Keys.LShiftKey || releasedKey == Keys.RShiftKey)
+            {
+                return this._activeQuickSlotDownKey.HasFlag(Keys.Shift);
+            }
+
+            return false;
         }
 
         /// <summary>
