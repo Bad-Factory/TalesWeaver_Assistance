@@ -77,10 +77,15 @@
             this.toolStripMenuItemOpen = new global::System.Windows.Forms.ToolStripMenuItem();
             this.toolStripMenuItemExit = new global::System.Windows.Forms.ToolStripMenuItem();
 
-            this.groupBox_SpaceToEnter = new global::System.Windows.Forms.GroupBox();
+            this.groupBox_Convenience = new global::System.Windows.Forms.GroupBox();
             this.checkBox_SpaceToEnter_Enable = new global::System.Windows.Forms.CheckBox();
             this.textBox_SpaceToEnter_Duration = new global::System.Windows.Forms.TextBox();
             this.label_SpaceToEnter_Duration = new global::System.Windows.Forms.Label();
+            this.panel_ConvenienceSeparator = new global::System.Windows.Forms.Panel();
+            this.checkBox_ClockOverlay_Enable = new global::System.Windows.Forms.CheckBox();
+            this.trackBar_ClockOverlay_Opacity = new global::System.Windows.Forms.TrackBar();
+            ((System.ComponentModel.ISupportInitialize)(this.trackBar_ClockOverlay_Opacity)).BeginInit();
+            this.label_ClockOverlay_Opacity = new global::System.Windows.Forms.Label();
 
             this.checkBox_RunAtStartup = new global::System.Windows.Forms.CheckBox();
             this.checkBox_StartMinimized = new global::System.Windows.Forms.CheckBox();
@@ -92,7 +97,10 @@
             this.groupBox_CustomCursor.SuspendLayout();
             this.groupBox_Skill.SuspendLayout();
             this.contextMenuStrip1.SuspendLayout();
-            this.groupBox_SpaceToEnter.SuspendLayout();
+            this.groupBox_Convenience.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.Mouse_Opacity)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.Skill_Range_Opacity)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.trackBar_ClockOverlay_Opacity)).BeginInit();
             base.SuspendLayout();
             #endregion
 
@@ -143,8 +151,8 @@
             this.Mouse_Opacity.Location = new global::System.Drawing.Point(15, 68);
             this.Mouse_Opacity.Name = "Mouse_Opacity";
             this.Mouse_Opacity.Size = new global::System.Drawing.Size(130, 45);
-            this.Mouse_Opacity.Maximum = 250;
-            this.Mouse_Opacity.TickFrequency = 50;
+            this.Mouse_Opacity.Maximum = 255;
+            this.Mouse_Opacity.TickFrequency = 51;
             this.Mouse_Opacity.Scroll += new System.EventHandler(this.Mouse_Opacity_Scroll);
 
             this.label2.AutoSize = true;
@@ -224,7 +232,7 @@
             this.textBox_CursorBase64.KeyDown += new global::System.Windows.Forms.KeyEventHandler(this.textBox_CursorBase64_KeyDown);
             #endregion
 
-            #region [2-6. 센터 스킬 영역 오버레이 그룹 UI 배치 및 속성 설정 (groupBox_Skill)]
+            #region [2-6. 센터 스킬 영역 오버레이 및 편의 기능 그룹 UI 배치 및 속성 설정]
             this.groupBox_Skill.Controls.Add(this.button_SkillOverlay_Enable);
             this.groupBox_Skill.Controls.Add(this.textBox_SkillOverlay_Hotkey);
             this.groupBox_Skill.Controls.Add(this.radioButton_Skill_UserRange);
@@ -411,21 +419,25 @@
             this.label_Skill_RangeOpacity.Text = "스킬 범위 투명도";
             this.label_Skill_RangeOpacity.UseCompatibleTextRendering = true;
 
-            this.groupBox_SpaceToEnter.Controls.Add(this.checkBox_SpaceToEnter_Enable);
-            this.groupBox_SpaceToEnter.Controls.Add(this.textBox_SpaceToEnter_Duration);
-            this.groupBox_SpaceToEnter.Controls.Add(this.label_SpaceToEnter_Duration);
-            this.groupBox_SpaceToEnter.Font = new global::System.Drawing.Font("Segoe UI", 11f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.groupBox_SpaceToEnter.Location = new global::System.Drawing.Point(15, 663);
-            this.groupBox_SpaceToEnter.Name = "groupBox_SpaceToEnter";
-            this.groupBox_SpaceToEnter.Size = new global::System.Drawing.Size(330, 88);
-            this.groupBox_SpaceToEnter.TabIndex = 4;
-            this.groupBox_SpaceToEnter.TabStop = false;
-            this.groupBox_SpaceToEnter.Text = "편의 기능";
-            this.groupBox_SpaceToEnter.UseCompatibleTextRendering = true;
+            this.groupBox_Convenience.Controls.Add(this.checkBox_SpaceToEnter_Enable);
+            this.groupBox_Convenience.Controls.Add(this.textBox_SpaceToEnter_Duration);
+            this.groupBox_Convenience.Controls.Add(this.label_SpaceToEnter_Duration);
+            this.groupBox_Convenience.Controls.Add(this.panel_ConvenienceSeparator);
+            this.groupBox_Convenience.Controls.Add(this.checkBox_ClockOverlay_Enable);
+            this.groupBox_Convenience.Controls.Add(this.trackBar_ClockOverlay_Opacity);
+            this.groupBox_Convenience.Controls.Add(this.label_ClockOverlay_Opacity);
+            this.groupBox_Convenience.Font = new global::System.Drawing.Font("Segoe UI", 11f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
+            this.groupBox_Convenience.Location = new global::System.Drawing.Point(15, 663);
+            this.groupBox_Convenience.Name = "groupBox_Convenience";
+            this.groupBox_Convenience.Size = new global::System.Drawing.Size(330, 192);
+            this.groupBox_Convenience.TabIndex = 4;
+            this.groupBox_Convenience.TabStop = false;
+            this.groupBox_Convenience.Text = "편의 기능";
+            this.groupBox_Convenience.UseCompatibleTextRendering = true;
 
             this.checkBox_SpaceToEnter_Enable.AutoSize = true;
             this.checkBox_SpaceToEnter_Enable.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.checkBox_SpaceToEnter_Enable.Location = new global::System.Drawing.Point(15, 25);
+            this.checkBox_SpaceToEnter_Enable.Location = new global::System.Drawing.Point(15, 30);
             this.checkBox_SpaceToEnter_Enable.Name = "checkBox_SpaceToEnter_Enable";
             this.checkBox_SpaceToEnter_Enable.Size = new global::System.Drawing.Size(250, 24);
             this.checkBox_SpaceToEnter_Enable.TabIndex = 0;
@@ -435,7 +447,7 @@
 
             this.textBox_SpaceToEnter_Duration.Font = new global::System.Drawing.Font("Segoe UI", 10.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
             this.textBox_SpaceToEnter_Duration.ImeMode = global::System.Windows.Forms.ImeMode.Disable;
-            this.textBox_SpaceToEnter_Duration.Location = new global::System.Drawing.Point(15, 52);
+            this.textBox_SpaceToEnter_Duration.Location = new global::System.Drawing.Point(15, 57);
             this.textBox_SpaceToEnter_Duration.MaxLength = 4;
             this.textBox_SpaceToEnter_Duration.Name = "textBox_SpaceToEnter_Duration";
             this.textBox_SpaceToEnter_Duration.Size = new global::System.Drawing.Size(130, 26);
@@ -444,19 +456,56 @@
 
             this.label_SpaceToEnter_Duration.AutoSize = true;
             this.label_SpaceToEnter_Duration.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.label_SpaceToEnter_Duration.Location = new global::System.Drawing.Point(155, 55);
+            this.label_SpaceToEnter_Duration.Location = new global::System.Drawing.Point(155, 60);
             this.label_SpaceToEnter_Duration.Name = "label_SpaceToEnter_Duration";
             this.label_SpaceToEnter_Duration.Size = new global::System.Drawing.Size(155, 20);
             this.label_SpaceToEnter_Duration.TabIndex = 2;
             this.label_SpaceToEnter_Duration.Text = "유지 시간 ms (기본 200)";
             this.label_SpaceToEnter_Duration.UseCompatibleTextRendering = true;
+
+            this.panel_ConvenienceSeparator.BorderStyle = global::System.Windows.Forms.BorderStyle.None;
+            this.panel_ConvenienceSeparator.BackColor = global::System.Drawing.Color.LightGray;
+            this.panel_ConvenienceSeparator.Location = new global::System.Drawing.Point(15, 95);
+            this.panel_ConvenienceSeparator.Name = "panel_ConvenienceSeparator";
+            this.panel_ConvenienceSeparator.Size = new global::System.Drawing.Size(300, 1);
+            this.panel_ConvenienceSeparator.TabIndex = 3;
+            this.panel_ConvenienceSeparator.TabStop = false;
+
+            this.checkBox_ClockOverlay_Enable.AutoSize = true;
+            this.checkBox_ClockOverlay_Enable.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
+            this.checkBox_ClockOverlay_Enable.Location = new global::System.Drawing.Point(15, 110);
+            this.checkBox_ClockOverlay_Enable.Name = "checkBox_ClockOverlay_Enable";
+            this.checkBox_ClockOverlay_Enable.Size = new global::System.Drawing.Size(160, 24);
+            this.checkBox_ClockOverlay_Enable.TabIndex = 4;
+            this.checkBox_ClockOverlay_Enable.Text = "현재시간 오버레이 표시";
+            this.checkBox_ClockOverlay_Enable.UseVisualStyleBackColor = true;
+            this.checkBox_ClockOverlay_Enable.CheckedChanged += new System.EventHandler(this.checkBox_ClockOverlay_Enable_CheckedChanged);
+
+            this.trackBar_ClockOverlay_Opacity.Enabled = false;
+            this.trackBar_ClockOverlay_Opacity.Location = new global::System.Drawing.Point(15, 145);
+            this.trackBar_ClockOverlay_Opacity.Maximum = 100;
+            this.trackBar_ClockOverlay_Opacity.Name = "trackBar_ClockOverlay_Opacity";
+            this.trackBar_ClockOverlay_Opacity.Size = new global::System.Drawing.Size(130, 45);
+            this.trackBar_ClockOverlay_Opacity.TabIndex = 5;
+            this.trackBar_ClockOverlay_Opacity.TickFrequency = 20;
+            this.trackBar_ClockOverlay_Opacity.Scroll += new System.EventHandler(this.trackBar_ClockOverlay_Opacity_Scroll);
+
+            this.label_ClockOverlay_Opacity.AutoSize = true;
+            this.label_ClockOverlay_Opacity.Enabled = false;
+            this.label_ClockOverlay_Opacity.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
+            this.label_ClockOverlay_Opacity.Location = new global::System.Drawing.Point(155, 143);
+            this.label_ClockOverlay_Opacity.Name = "label_ClockOverlay_Opacity";
+            this.label_ClockOverlay_Opacity.Size = new global::System.Drawing.Size(165, 20);
+            this.label_ClockOverlay_Opacity.TabIndex = 6;
+            this.label_ClockOverlay_Opacity.Text = "현재시간 오버레이 투명도";
+            this.label_ClockOverlay_Opacity.UseCompatibleTextRendering = true;
             #endregion
 
             #region [2-7. 하단 메인 제어 버튼 UI 배치 및 속성 설정]
 
             this.checkBox_RunAtStartup.AutoSize = true;
             this.checkBox_RunAtStartup.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.checkBox_RunAtStartup.Location = new global::System.Drawing.Point(15, 761);
+            this.checkBox_RunAtStartup.Location = new global::System.Drawing.Point(15, 865);
             this.checkBox_RunAtStartup.Name = "checkBox_RunAtStartup";
             this.checkBox_RunAtStartup.Size = new global::System.Drawing.Size(130, 20);
             this.checkBox_RunAtStartup.TabIndex = 5;
@@ -467,7 +516,7 @@
 
             this.checkBox_StartMinimized.AutoSize = true;
             this.checkBox_StartMinimized.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.checkBox_StartMinimized.Location = new global::System.Drawing.Point(15, 785);
+            this.checkBox_StartMinimized.Location = new global::System.Drawing.Point(15, 889);
             this.checkBox_StartMinimized.Name = "checkBox_StartMinimized";
             this.checkBox_StartMinimized.Size = new global::System.Drawing.Size(150, 20);
             this.checkBox_StartMinimized.TabIndex = 6;
@@ -477,7 +526,7 @@
             this.checkBox_StartMinimized.CheckedChanged += new System.EventHandler(this.checkBox_StartMinimized_CheckedChanged);
 
             this.button_Apply.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Bold, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.button_Apply.Location = new global::System.Drawing.Point(205, 761);
+            this.button_Apply.Location = new global::System.Drawing.Point(205, 865);
             this.button_Apply.Name = "button_Apply";
             this.button_Apply.Size = new global::System.Drawing.Size(140, 44);
             this.button_Apply.TabIndex = 7;
@@ -518,7 +567,7 @@
             base.AutoScaleMode = global::System.Windows.Forms.AutoScaleMode.Dpi;
             this.AutoScroll = true;
             this.AutoSize = true;
-            base.ClientSize = new global::System.Drawing.Size(360, 820);
+            base.ClientSize = new global::System.Drawing.Size(360, 912);
             base.KeyPreview = true;
 
             base.Controls.Add(this.button_OnlyWhenTalesWeaverRunning);
@@ -528,7 +577,7 @@
             base.Controls.Add(this.groupBox_Skill);
             base.Controls.Add(this.groupBox_CustomCursor);
             base.Controls.Add(this.groupBox_MouseHighlight);
-            base.Controls.Add(this.groupBox_SpaceToEnter);
+            base.Controls.Add(this.groupBox_Convenience);
 
             base.FormBorderStyle = global::System.Windows.Forms.FormBorderStyle.FixedDialog;
             base.MinimizeBox = true;
@@ -556,8 +605,8 @@
             this.groupBox_Skill.ResumeLayout(false);
             this.groupBox_Skill.PerformLayout();
             this.contextMenuStrip1.ResumeLayout(false);
-            this.groupBox_SpaceToEnter.ResumeLayout(false);
-            this.groupBox_SpaceToEnter.PerformLayout();
+            this.groupBox_Convenience.ResumeLayout(false);
+            this.groupBox_Convenience.PerformLayout();
             base.ResumeLayout(false);
             this.PerformLayout();
             #endregion
@@ -683,15 +732,19 @@
         private global::System.Windows.Forms.Panel panel_SkillSeparator;
         #endregion
 
-        #region [3-7. Space -> Enter 치환 설정 관련 필드]
+        #region [3-7. 편의기능 설정 관련 필드]
         /// <summary>Space → Enter 치환 설정 그룹박스</summary>
-        private global::System.Windows.Forms.GroupBox groupBox_SpaceToEnter;
+        private global::System.Windows.Forms.GroupBox groupBox_Convenience;
         /// <summary>Space → Enter 치환 기능 사용 체크박스</summary>
         private global::System.Windows.Forms.CheckBox checkBox_SpaceToEnter_Enable;
         /// <summary>Space → Enter 치환 유지 시간 입력 텍스트박스 (ms)</summary>
         private global::System.Windows.Forms.TextBox textBox_SpaceToEnter_Duration;
         /// <summary>Space → Enter 치환 유지 시간 안내 라벨</summary>
         private global::System.Windows.Forms.Label label_SpaceToEnter_Duration;
+        private global::System.Windows.Forms.Panel panel_ConvenienceSeparator;
+        private global::System.Windows.Forms.CheckBox checkBox_ClockOverlay_Enable;
+        private global::System.Windows.Forms.TrackBar trackBar_ClockOverlay_Opacity;
+        private global::System.Windows.Forms.Label label_ClockOverlay_Opacity;
         #endregion
 
         #endregion

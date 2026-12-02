@@ -254,6 +254,7 @@ namespace TalesWeaver_Cursor_Assistance
 
                 this.DisposeCursorModule();
                 this.DisposeSkillModule();
+                this.DisposeClockOverlay();
             }
             catch (Exception)
             {
@@ -428,7 +429,7 @@ namespace TalesWeaver_Cursor_Assistance
         }
 
         /// <summary>
-        /// 현재 기능 활성 상태에 따라 커서 및 스킬 범위 오버레이의 표시 여부를 동기화합니다.
+        /// 현재 기능 활성 상태에 따라 커서, 스킬 범위 및 현재시간 오버레이의 표시 여부를 동기화합니다.
         /// </summary>
         private void UpdateOverlayVisibilityByFocus(bool forceRefresh)
         {
@@ -444,18 +445,20 @@ namespace TalesWeaver_Cursor_Assistance
             {
                 this.HideCursorOverlay();
                 this.HideSkillOverlay();
+                this.HideClockOverlay();
                 return;
             }
 
             this.ShowCursorOverlay();
             this.ShowSkillOverlayIfEnabled();
-            this.EnsureCursorOverlayAboveSkillOverlay();
+            this.EnsureCursorOverlayAboveOverlay();
+            this.SyncClockOverlayState(forceRedraw: false);
         }
 
         /// <summary>
-        /// 커서 오버레이(mCursorForm)가 스킬 범위 오버레이(mSkillForm)보다 항상 상단 Z-순서에 위치하도록 정렬합니다.
+        /// 커서 오버레이(mCursorForm)가 다른 오버레이 보다 항상 상단 Z-순서에 위치하도록 정렬합니다.
         /// </summary>
-        private void EnsureCursorOverlayAboveSkillOverlay()
+        private void EnsureCursorOverlayAboveOverlay()
         {
             if (this.mCursorForm == null || this.mCursorForm.IsDisposed || !this.mCursorForm.Visible)
             {
@@ -476,6 +479,20 @@ namespace TalesWeaver_Cursor_Assistance
 
                 SetWindowPos(
                     this.mSkillForm.Handle,
+                    HWND_TOPMOST,
+                    0, 0, 0, 0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            }
+
+            if (this._clockOverlayForm != null && !this._clockOverlayForm.IsDisposed && this._clockOverlayForm.Visible)
+            {
+                if (!this._clockOverlayForm.IsHandleCreated)
+                {
+                    IntPtr _ = this._clockOverlayForm.Handle;
+                }
+
+                SetWindowPos(
+                    this._clockOverlayForm.Handle,
                     HWND_TOPMOST,
                     0, 0, 0, 0,
                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
@@ -602,7 +619,7 @@ namespace TalesWeaver_Cursor_Assistance
                 string attackColorValue = ColorTranslator.ToHtml(this.Skill_AttackRangeColor);
 
                 string contents = string.Format(
-                    "OnlyWhenTalesWeaverRunning={0}\nSize={1}\nOpacity={2}\nCursor={3}\nSkillEnable_UserRange={4}\nSkillEnable_StraightRange={5}\nSkillEnable_CustomRange={6}\nSkill_RangeColor={7}\nSkill_AttackRangeColor={8}\nSkill_RangeExtension={9}\nSkill_RangeExtensionItem={10}\nSkill_Range={11}\nSkill_AttackRange={12}\nSkill_RangeOpacity={13}\nSpaceToEnter_Enable={14}\nSpaceToEnter_DurationMs={15}\nStartMinimizedToTray={16}\nSkillOverlay_Enable={17}\nSkillOverlay_Hotkey={18}",
+                    "OnlyWhenTalesWeaverRunning={0}\nSize={1}\nOpacity={2}\nCursor={3}\nSkillEnable_UserRange={4}\nSkillEnable_StraightRange={5}\nSkillEnable_CustomRange={6}\nSkill_RangeColor={7}\nSkill_AttackRangeColor={8}\nSkill_RangeExtension={9}\nSkill_RangeExtensionItem={10}\nSkill_Range={11}\nSkill_AttackRange={12}\nSkill_RangeOpacity={13}\nSpaceToEnter_Enable={14}\nSpaceToEnter_DurationMs={15}\nStartMinimizedToTray={16}\nSkillOverlay_Enable={17}\nSkillOverlay_Hotkey={18}\nClockOverlay_Enable={19}\nClockOverlay_Opacity={20}",
                     new object[]
                     {
                         this._onlyWhenTalesWeaverRunning,
@@ -623,7 +640,9 @@ namespace TalesWeaver_Cursor_Assistance
                         this._spaceToEnterDurationMs,
                         this._startMinimizedToTray,
                         this._skillOverlayEnabled,
-                        (int)this._skillOverlayHotkey
+                        (int)this._skillOverlayHotkey,
+                        this._clockOverlayEnabled,
+                        this._clockOverlayOpacity
                     });
                 File.WriteAllText(this.configPath, contents);
             }

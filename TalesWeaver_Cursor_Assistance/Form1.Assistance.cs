@@ -1,5 +1,8 @@
 using System;
 using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Drawing.Text;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
@@ -7,7 +10,7 @@ namespace TalesWeaver_Cursor_Assistance
 {
     public partial class Form1
     {
-        #region [1. 편의 기능(키 치환) 필드 및 상태 변수]
+        #region [1. 편의 기능(키 치환 및 현재시간 오버레이) 필드 및 상태 변수]
         /// <summary>키 치환 기능 활성화 여부</summary>
         private bool _spaceToEnterEnabled = true;
         /// <summary>숫자 키(1~5) 입력 후 Space를 Enter로 변환할 유지 시간(ms, 최대 2000)</summary>
@@ -20,6 +23,30 @@ namespace TalesWeaver_Cursor_Assistance
         private LowLevelKeyboardProc _keyboardProc;
         /// <summary>등록된 저수준 키보드 후크 핸들</summary>
         private IntPtr _keyboardHookId = IntPtr.Zero;
+
+        /// <summary>현재시간 오버레이 너비(px)</summary>
+        private const int CLOCK_OVERLAY_WIDTH = 220;
+        /// <summary>현재시간 오버레이 높이(px)</summary>
+        private const int CLOCK_OVERLAY_HEIGHT = 40;
+        /// <summary>게임 화면 우측 끝에서 안쪽으로 들어가는 X 오프셋(px)</summary>
+        private const int CLOCK_OFFSET_RIGHT_X = 257;
+        /// <summary>게임 화면 상단에서 내려오는 Y 오프셋(px)</summary>
+        private const int CLOCK_OFFSET_TOP_Y = 13;
+        /// <summary>현재시간 오버레이 갱신 주기(ms)</summary>
+        private const int CLOCK_TIMER_INTERVAL_MS = 250;
+
+        /// <summary>현재시간 오버레이 활성화 여부</summary>
+        private bool _clockOverlayEnabled = true;
+        /// <summary>현재시간 오버레이 투명도(0~100)</summary>
+        private int _clockOverlayOpacity = 100;
+        /// <summary>마우스 투과 레이어드 현재시간 오버레이 폼</summary>
+        private GdiForm _clockOverlayForm;
+        /// <summary>현재시간 및 위치 갱신 타이머</summary>
+        private Timer _clockOverlayTimer;
+        /// <summary>마지막으로 그린 시간 문자열 캐시</summary>
+        private string _lastRenderedClockText = string.Empty;
+        /// <summary>마지막으로 적용한 오버레이 좌표 캐시</summary>
+        private Point _lastClockLocation = new Point(int.MinValue, int.MinValue);
         #endregion
 
         #region [2. 편의 기능 모듈 초기화 및 설정 동기화]
@@ -31,10 +58,12 @@ namespace TalesWeaver_Cursor_Assistance
             this._spaceToEnterEnabled = true;
             this._spaceToEnterDurationMs = 200;
             this._spaceAsEnterUntilTick = 0;
+            this._clockOverlayEnabled = true;
+            this._clockOverlayOpacity = 100;
         }
 
         /// <summary>
-        /// Form1_Load 시 편의 기능 관련 UI 컨트롤을 초기화합니다.
+        /// Form1_Load 시 편의 기능 관련 UI 컨트롤 및 현재시간 오버레이를 초기화합니다.
         /// </summary>
         private void InitConvenienceUiOnLoad()
         {
@@ -47,10 +76,30 @@ namespace TalesWeaver_Cursor_Assistance
                 this.textBox_SpaceToEnter_Duration.Text = this._spaceToEnterDurationMs.ToString();
                 this.textBox_SpaceToEnter_Duration.Enabled = this._spaceToEnterEnabled;
             }
+            if (this.checkBox_ClockOverlay_Enable != null)
+            {
+                this.checkBox_ClockOverlay_Enable.Checked = this._clockOverlayEnabled;
+            }
+            if (this.trackBar_ClockOverlay_Opacity != null)
+            {
+                this.trackBar_ClockOverlay_Opacity.Value = Math.Max(
+                    this.trackBar_ClockOverlay_Opacity.Minimum,
+                    Math.Min(this.trackBar_ClockOverlay_Opacity.Maximum, this._clockOverlayOpacity));
+                this.trackBar_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
+            }
+            if (this.label_ClockOverlay_Opacity != null)
+            {
+                this.label_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
+            }
+            this.UpdateClockOpacityLabel();
+
+            this.EnsureClockOverlayCreated();
+            this.StartClockOverlayTimer();
+            this.SyncClockOverlayState(forceRedraw: true);
         }
 
         /// <summary>
-        /// UI에서 키 치환 유지 시간 및 활성화 여부를 검증하고 적용합니다.
+        /// UI에서 키 치환 및 현재시간 오버레이 설정값을 검증하고 적용합니다.
         /// </summary>
         private void ApplyConvenienceSettingsFromUi()
         {
@@ -70,6 +119,25 @@ namespace TalesWeaver_Cursor_Assistance
             {
                 this._spaceToEnterEnabled = this.checkBox_SpaceToEnter_Enable.Checked;
             }
+
+            if (this.checkBox_ClockOverlay_Enable != null)
+            {
+                this._clockOverlayEnabled = this.checkBox_ClockOverlay_Enable.Checked;
+            }
+
+            if (this.trackBar_ClockOverlay_Opacity != null)
+            {
+                this._clockOverlayOpacity = this.trackBar_ClockOverlay_Opacity.Value;
+                this.trackBar_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
+            }
+
+            if (this.label_ClockOverlay_Opacity != null)
+            {
+                this.label_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
+            }
+
+            this.UpdateClockOpacityLabel();
+            this.SyncClockOverlayState(forceRedraw: true);
         }
 
         /// <summary>
@@ -87,6 +155,16 @@ namespace TalesWeaver_Cursor_Assistance
                 this._spaceToEnterDurationMs = Math.Min(MAX_SPACE_TO_ENTER_DURATION_MS, parsedDuration);
                 return true;
             }
+            if (key == "ClockOverlay_Enable" && bool.TryParse(value, out bool parsedClockEnable))
+            {
+                this._clockOverlayEnabled = parsedClockEnable;
+                return true;
+            }
+            if (key == "ClockOverlay_Opacity" && int.TryParse(value, out int parsedClockOpacity))
+            {
+                this._clockOverlayOpacity = parsedClockOpacity;
+                return true;
+            }
             return false;
         }
 
@@ -97,6 +175,8 @@ namespace TalesWeaver_Cursor_Assistance
         {
             if (this._spaceToEnterDurationMs < 0) this._spaceToEnterDurationMs = 200;
             if (this._spaceToEnterDurationMs > MAX_SPACE_TO_ENTER_DURATION_MS) this._spaceToEnterDurationMs = MAX_SPACE_TO_ENTER_DURATION_MS;
+            if (this._clockOverlayOpacity < 0) this._clockOverlayOpacity = 0;
+            if (this._clockOverlayOpacity > 100) this._clockOverlayOpacity = 100;
         }
 
         /// <summary>
@@ -131,9 +211,328 @@ namespace TalesWeaver_Cursor_Assistance
                 this.ResetSpaceToEnterTimer();
             }
         }
+
+        /// <summary>
+        /// 현재시간 오버레이 사용 체크박스 변경 시 오버레이 표시 상태를 동기화합니다.
+        /// </summary>
+        private void checkBox_ClockOverlay_Enable_CheckedChanged(object sender, EventArgs e)
+        {
+            if (this.checkBox_ClockOverlay_Enable == null) return;
+
+            this._clockOverlayEnabled = this.checkBox_ClockOverlay_Enable.Checked;
+
+            if (this.trackBar_ClockOverlay_Opacity != null)
+            {
+                this.trackBar_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
+            }
+            if (this.label_ClockOverlay_Opacity != null)
+            {
+                this.label_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
+            }
+
+            this.SyncClockOverlayState(forceRedraw: true);
+        }
+
+        /// <summary>
+        /// 현재시간 오버레이 투명도 트랙바 스크롤 시 투명도를 즉시 반영합니다.
+        /// </summary>
+        private void trackBar_ClockOverlay_Opacity_Scroll(object sender, EventArgs e)
+        {
+            if (this.trackBar_ClockOverlay_Opacity == null) return;
+            this._clockOverlayOpacity = this.trackBar_ClockOverlay_Opacity.Value;
+            this.UpdateClockOpacityLabel();
+            this.SyncClockOverlayState(forceRedraw: true);
+        }
+
+        /// <summary>
+        /// 현재시간 투명도 라벨 텍스트를 갱신합니다.
+        /// </summary>
+        private void UpdateClockOpacityLabel()
+        {
+            if (this.label_ClockOverlay_Opacity != null)
+            {
+                this.label_ClockOverlay_Opacity.Text = "현재시간 오버레이 투명도";
+            }
+        }
         #endregion
 
-        #region [4. 저수준 키보드 후크 (1~5 입력 후 Space -> Enter 치환)]
+        #region [4. 현재시간 오버레이 렌더링 및 위치 제어]
+        /// <summary>
+        /// 마우스 투과용 GdiForm 오버레이 인스턴스를 생성합니다.
+        /// </summary>
+        private void EnsureClockOverlayCreated()
+        {
+            if (this._clockOverlayForm != null && !this._clockOverlayForm.IsDisposed)
+            {
+                return;
+            }
+
+            this._clockOverlayForm = new GdiForm
+            {
+                Size = new Size(CLOCK_OVERLAY_WIDTH, CLOCK_OVERLAY_HEIGHT)
+            };
+            if (!this._clockOverlayForm.IsHandleCreated)
+            {
+                IntPtr _ = this._clockOverlayForm.Handle;
+            }
+        }
+
+        /// <summary>
+        /// 현재시간 오버레이 갱신 타이머를 시작합니다.
+        /// </summary>
+        private void StartClockOverlayTimer()
+        {
+            if (this._clockOverlayTimer != null) return;
+
+            this._clockOverlayTimer = new Timer
+            {
+                Interval = CLOCK_TIMER_INTERVAL_MS
+            };
+            this._clockOverlayTimer.Tick += ClockOverlayTimer_Tick;
+            this._clockOverlayTimer.Start();
+        }
+
+        /// <summary>
+        /// 타이머 틱마다 현재시간 오버레이의 위치와 시각을 갱신합니다.
+        /// </summary>
+        private void ClockOverlayTimer_Tick(object sender, EventArgs e)
+        {
+            this.SyncClockOverlayState(forceRedraw: false);
+        }
+
+        /// <summary>
+        /// 현재 활성화 조건, 게임 창 위치, 현재시간 및 투명도에 따라 오버레이 표시 상태를 동기화합니다.
+        /// </summary>
+        private void SyncClockOverlayState(bool forceRedraw)
+        {
+            if (this.IsDisposed) return;
+
+            if (!this._clockOverlayEnabled || this._clockOverlayOpacity <= 0 || !this.IsFeatureActiveNow())
+            {
+                this.HideClockOverlay();
+                return;
+            }
+
+            if (!this.TryGetClockOverlayLocation(out Point targetLocation))
+            {
+                this.HideClockOverlay();
+                return;
+            }
+
+            this.EnsureClockOverlayCreated();
+            if (this._clockOverlayForm == null || this._clockOverlayForm.IsDisposed)
+            {
+                return;
+            }
+
+            string currentTimeText = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss");
+            bool textChanged = !string.Equals(currentTimeText, this._lastRenderedClockText, StringComparison.Ordinal);
+            bool locationChanged = targetLocation != this._lastClockLocation;
+
+            if (forceRedraw || textChanged || locationChanged || !this._clockOverlayForm.Visible)
+            {
+                this._clockOverlayForm.Location = targetLocation;
+                this._lastClockLocation = targetLocation;
+
+                if (forceRedraw || textChanged || this._clockOverlayForm.Handle == IntPtr.Zero)
+                {
+                    byte alphaByte = (byte)Math.Max(0, Math.Min(255, (int)Math.Round(this._clockOverlayOpacity / 100.0 * 255.0)));
+                    using (Bitmap bmp = CreateClockOverlayBitmap(currentTimeText))
+                    {
+                        this._clockOverlayForm.SetBitmap(bmp, alphaByte);
+                    }
+                }
+
+                if (!this._clockOverlayForm.Visible)
+                {
+                    ShowWindow(this._clockOverlayForm.Handle, SW_SHOWNOACTIVATE);
+                }
+
+                SetWindowPos(
+                    this._clockOverlayForm.Handle,
+                    HWND_TOPMOST,
+                    targetLocation.X,
+                    targetLocation.Y,
+                    CLOCK_OVERLAY_WIDTH,
+                    CLOCK_OVERLAY_HEIGHT,
+                    SWP_NOACTIVATE);
+            }
+
+            this.EnsureCursorOverlayAboveOverlay();
+        }
+
+        /// <summary>
+        /// 게임 화면 우측 끝에서 안쪽으로 X 300, Y 15 위치의 오버레이 좌표를 계산합니다.
+        /// </summary>
+        private bool TryGetClockOverlayLocation(out Point location)
+        {
+            location = Point.Empty;
+
+            IntPtr gameHwnd = this.GetTargetProcessWindowHandle();
+            if (gameHwnd != IntPtr.Zero && IsWindowVisible(gameHwnd))
+            {
+                if (GetClientRect(gameHwnd, out RECT clientRect))
+                {
+                    Point clientTopLeft = new Point(0, 0);
+                    if (ClientToScreen(gameHwnd, ref clientTopLeft))
+                    {
+                        int clientWidth = clientRect.Right - clientRect.Left;
+                        int clientRight = clientTopLeft.X + clientWidth;
+                        int clientTop = clientTopLeft.Y + clientRect.Top;
+
+                        int x = clientRight - CLOCK_OFFSET_RIGHT_X;
+                        int y = clientTop + CLOCK_OFFSET_TOP_Y;
+                        location = new Point(x, y);
+                        return true;
+                    }
+                }
+            }
+
+            Rectangle primaryBounds = Screen.PrimaryScreen.Bounds;
+            location = new Point(
+                primaryBounds.Right - CLOCK_OFFSET_RIGHT_X - CLOCK_OVERLAY_WIDTH,
+                primaryBounds.Top + CLOCK_OFFSET_TOP_Y);
+            return true;
+        }
+
+        /// <summary>
+        /// 둥근 모서리와 얇은 외곽선, 현재시간 문자열이 포함된 32bpp ARGB 비트맵(260x40)을 생성합니다.
+        /// </summary>
+        private static Bitmap CreateClockOverlayBitmap(string timeText)
+        {
+            const float cornerRadius = 8f;       // 바깥 모서리 둥근 정도(px)
+            const float outerBorderWidth = 1.5f; // 바깥쪽 검정 외곽선 두께(px) - 2f~3.5f 범위로 조절 가능
+            const float innerBorderWidth = 1.5f;   // 안쪽 #b5a6f7 외곽선 두께(px)
+
+            Bitmap bmp = new Bitmap(CLOCK_OVERLAY_WIDTH, CLOCK_OVERLAY_HEIGHT, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            using (Graphics g = Graphics.FromImage(bmp))
+            {
+                g.Clear(Color.Transparent);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+
+                // 1) 바깥쪽 외곽선(검정)
+                float halfOuter = outerBorderWidth / 2f;
+                RectangleF outerRect = new RectangleF(
+                    halfOuter,
+                    halfOuter,
+                    CLOCK_OVERLAY_WIDTH - outerBorderWidth,
+                    CLOCK_OVERLAY_HEIGHT - outerBorderWidth);
+
+                using (GraphicsPath outerPath = CreateRoundedRectanglePath(outerRect, cornerRadius))
+                using (Pen outerBorderPen = new Pen(Color.FromArgb(255, 0, 0, 0), outerBorderWidth))
+                {
+                    g.DrawPath(outerBorderPen, outerPath);
+                }
+
+                // 2) 안쪽 영역(배경 + #b5a6f7 외곽선)
+                float innerInset = outerBorderWidth + (innerBorderWidth / 2f);
+                float innerRadius = Math.Max(0f, cornerRadius - outerBorderWidth);
+                RectangleF innerRect = new RectangleF(
+                    innerInset,
+                    innerInset,
+                    CLOCK_OVERLAY_WIDTH - (innerInset * 2f),
+                    CLOCK_OVERLAY_HEIGHT - (innerInset * 2f));
+
+                using (GraphicsPath innerPath = CreateRoundedRectanglePath(innerRect, innerRadius))
+                using (SolidBrush bgBrush = new SolidBrush(Color.FromArgb(210, 18, 22, 28)))
+                using (Pen innerBorderPen = new Pen(Color.FromArgb(255, 181, 166, 247), innerBorderWidth))
+                {
+                    g.FillPath(bgBrush, innerPath);
+                    g.DrawPath(innerBorderPen, innerPath);
+                }
+
+                using (Font font = new Font("Consolas", 12.5f, FontStyle.Bold, GraphicsUnit.Point))
+                using (SolidBrush textBrush = new SolidBrush(Color.White))
+                using (StringFormat sf = new StringFormat
+                {
+                    Alignment = StringAlignment.Center,
+                    LineAlignment = StringAlignment.Center
+                })
+                {
+                    g.DrawString(timeText, font, textBrush, new RectangleF(4, 0, CLOCK_OVERLAY_WIDTH - 8, CLOCK_OVERLAY_HEIGHT), sf);
+                }
+            }
+            return bmp;
+        }
+
+        /// <summary>
+        /// 지정한 사각형과 반지름으로 둥근 모서리 GraphicsPath를 생성합니다.
+        /// </summary>
+        private static GraphicsPath CreateRoundedRectanglePath(RectangleF bounds, float radius)
+        {
+            GraphicsPath path = new GraphicsPath();
+            float diameter = radius * 2f;
+
+            if (diameter <= 0f)
+            {
+                path.AddRectangle(bounds);
+                path.CloseFigure();
+                return path;
+            }
+
+            if (diameter > bounds.Width) diameter = bounds.Width;
+            if (diameter > bounds.Height) diameter = bounds.Height;
+
+            RectangleF arc = new RectangleF(bounds.X, bounds.Y, diameter, diameter);
+
+            // 좌상단
+            path.AddArc(arc, 180f, 90f);
+
+            // 우상단
+            arc.X = bounds.Right - diameter;
+            path.AddArc(arc, 270f, 90f);
+
+            // 우하단
+            arc.Y = bounds.Bottom - diameter;
+            path.AddArc(arc, 0f, 90f);
+
+            // 좌하단
+            arc.X = bounds.Left;
+            path.AddArc(arc, 90f, 90f);
+
+            path.CloseFigure();
+            return path;
+        }
+
+        /// <summary>
+        /// 현재시간 오버레이를 숨깁니다.
+        /// </summary>
+        private void HideClockOverlay()
+        {
+            if (this._clockOverlayForm != null && !this._clockOverlayForm.IsDisposed && this._clockOverlayForm.Visible)
+            {
+                this._clockOverlayForm.Hide();
+            }
+            this._lastClockLocation = new Point(int.MinValue, int.MinValue);
+        }
+
+        /// <summary>
+        /// 현재시간 오버레이 타이머와 폼 리소스를 해제합니다.
+        /// </summary>
+        private void DisposeClockOverlay()
+        {
+            if (this._clockOverlayTimer != null)
+            {
+                this._clockOverlayTimer.Stop();
+                this._clockOverlayTimer.Tick -= ClockOverlayTimer_Tick;
+                this._clockOverlayTimer.Dispose();
+                this._clockOverlayTimer = null;
+            }
+
+            if (this._clockOverlayForm != null)
+            {
+                if (!this._clockOverlayForm.IsDisposed)
+                {
+                    this._clockOverlayForm.Close();
+                    this._clockOverlayForm.Dispose();
+                }
+                this._clockOverlayForm = null;
+            }
+        }
+        #endregion
+
+        #region [5. 저수준 키보드 후크 (1~5 입력 후 Space -> Enter 치환)]
         /// <summary>
         /// 32비트 Environment.TickCount의 오버플로/부호 반전을 보정한 64비트 단조 증가 밀리초 값을 반환합니다.
         /// </summary>
