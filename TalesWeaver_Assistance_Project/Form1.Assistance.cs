@@ -93,7 +93,6 @@ namespace TalesWeaver_Assistance
             {
                 this.label_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
             }
-            this.UpdateClockOpacityLabel();
 
             this.EnsureClockOverlayCreated();
             this.StartClockOverlayTimer();
@@ -130,7 +129,6 @@ namespace TalesWeaver_Assistance
                 this.label_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
             }
 
-            this.UpdateClockOpacityLabel();
             this.EnsureClockOverlayCreated();
             this.StartClockOverlayTimer();
             this.SyncClockOverlayState(forceRedraw: true);
@@ -179,7 +177,6 @@ namespace TalesWeaver_Assistance
                 this.ResetSpaceToEnterTimer();
             }
 
-            this.UpdateClockOpacityLabel();
             this.ApplyQuickSlotSettingsFromUi();
             this.SyncClockOverlayState(forceRedraw: true);
         }
@@ -298,19 +295,7 @@ namespace TalesWeaver_Assistance
             if (this.trackBar_ClockOverlay_Opacity == null) return;
 
             this._clockOverlayOpacity = this.trackBar_ClockOverlay_Opacity.Value;
-            this.UpdateClockOpacityLabel();
             this.SyncClockOverlayState(forceRedraw: true);
-        }
-
-        /// <summary>
-        /// 현재시간 오버레이 투명도 안내 라벨 텍스트를 갱신합니다.
-        /// </summary>
-        private void UpdateClockOpacityLabel()
-        {
-            if (this.label_ClockOverlay_Opacity != null)
-            {
-                this.label_ClockOverlay_Opacity.Text = "현재시간 오버레이 투명도";
-            }
         }
         #endregion
 
