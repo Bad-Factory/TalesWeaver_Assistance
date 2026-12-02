@@ -3,12 +3,12 @@ using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace TalesWeaver_Cursor_Assistance
+namespace TalesWeaver_Assistance
 {
 	internal static class Program
 	{
 		private const int HWND_BROADCAST = 0xffff;
-		public static readonly int WM_SHOW_EXISTING_INSTANCE = RegisterWindowMessage("WM_TALESWEAVER_CURSOR_ASSISTANCE_SHOW");
+		public static readonly int WM_SHOW_EXISTING_INSTANCE = RegisterWindowMessage("WM_TalesWeaver_Assistance_SHOW");
 
 		[DllImport("user32.dll", SetLastError = true, CharSet = CharSet.Auto)]
 		private static extern int RegisterWindowMessage(string lpString);
@@ -33,7 +33,7 @@ namespace TalesWeaver_Cursor_Assistance
 			Application.EnableVisualStyles();
 			Application.SetCompatibleTextRenderingDefault(false);
 
-			string name = "TalesWeaver_Cursor_Assistance";
+			string name = "TalesWeaver_Assistance";
 			bool createdNew;
 			using (Mutex mutex = new Mutex(true, name, out createdNew))
 			{

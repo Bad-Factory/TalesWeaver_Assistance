@@ -5,7 +5,7 @@ using System.Drawing;
 using System.Threading;
 using System.Windows.Forms;
 
-namespace TalesWeaver_Cursor_Assistance
+namespace TalesWeaver_Assistance
 {
     public partial class Form1
     {

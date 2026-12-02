@@ -1,4 +1,4 @@
-﻿namespace TalesWeaver_Cursor_Assistance
+﻿namespace TalesWeaver_Assistance
 {
     public partial class Form1 : global::System.Windows.Forms.Form
     {
@@ -31,7 +31,7 @@
         {
             #region [2-1. 리소스 매니저 및 기본 인스턴스 생성]
             global::System.ComponentModel.ComponentResourceManager componentResourceManager =
-                new global::System.ComponentModel.ComponentResourceManager(typeof(global::TalesWeaver_Cursor_Assistance.Form1));
+                new global::System.ComponentModel.ComponentResourceManager(typeof(global::TalesWeaver_Assistance.Form1));
 
             this.button_OnlyWhenTalesWeaverRunning = new global::System.Windows.Forms.Button();
 
@@ -620,7 +620,7 @@
 
             this.notifyIcon1.ContextMenuStrip = this.contextMenuStrip1;
             this.notifyIcon1.Icon = (global::System.Drawing.Icon)componentResourceManager.GetObject("$this.Icon");
-            this.notifyIcon1.Text = "TalesWeaver Cursor Assistance";
+            this.notifyIcon1.Text = "TalesWeaver Assistance";
             this.notifyIcon1.Visible = true;
             this.notifyIcon1.DoubleClick += new System.EventHandler(this.NotifyIcon_DoubleClick);
             #endregion
@@ -652,7 +652,7 @@
             this.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
             base.Icon = (global::System.Drawing.Icon)componentResourceManager.GetObject("$this.Icon");
             base.Name = "Form1";
-            this.Text = "TalesWeaver Cursor Assistance";
+            this.Text = "TalesWeaver Assistance";
 
             base.FormClosing += new global::System.Windows.Forms.FormClosingEventHandler(this.Form1_FormClosing);
             base.StartPosition = global::System.Windows.Forms.FormStartPosition.CenterScreen;

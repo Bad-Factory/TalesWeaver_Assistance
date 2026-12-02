@@ -6,11 +6,11 @@ using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
 [assembly: AssemblyVersion("2.3.0")]
-[assembly: AssemblyTitle("TalesWeaver Cursor Assistance Tool")]
+[assembly: AssemblyTitle("TalesWeaver Assistance Tool")]
 [assembly: AssemblyDescription("")]
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("")]
-[assembly: AssemblyProduct("TalesWeaver Cursor Assistance")]
+[assembly: AssemblyProduct("TalesWeaver Assistance")]
 [assembly: AssemblyCopyright("Copyright © 2026 Bad-Factory.")]
 [assembly: AssemblyTrademark("")]
 [assembly: ComVisible(false)]

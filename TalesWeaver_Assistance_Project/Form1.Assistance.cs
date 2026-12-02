@@ -6,7 +6,7 @@ using System.Drawing.Text;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-namespace TalesWeaver_Cursor_Assistance
+namespace TalesWeaver_Assistance
 {
     public partial class Form1
     {

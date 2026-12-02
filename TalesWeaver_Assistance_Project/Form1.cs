@@ -7,7 +7,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-namespace TalesWeaver_Cursor_Assistance
+namespace TalesWeaver_Assistance
 {
     public partial class Form1 : Form
     {
@@ -25,7 +25,7 @@ namespace TalesWeaver_Cursor_Assistance
         /// <summary>Windows 시작 프로그램 레지스트리 경로</summary>
         private const string STARTUP_REGISTRY_KEY_PATH = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
         /// <summary>Windows 시작 프로그램 레지스트리 등록 이름</summary>
-        private const string STARTUP_APP_NAME = "TalesWeaver_Cursor_Assistance";
+        private const string STARTUP_APP_NAME = "TalesWeaver_Assistance";
         #endregion
 
         #region [1-2. Win32 API 상수]
@@ -133,7 +133,7 @@ namespace TalesWeaver_Cursor_Assistance
         /// <summary>포그라운드 창 활성 상태를 주기적으로 확인하는 타이머</summary>
         private Timer _focusCheckTimer;
         /// <summary>INI 설정 파일의 전체 경로</summary>
-        private readonly string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TalesWeaver_Cursor_Assistance_config.ini");
+        private readonly string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TalesWeaver_Assistance_config.ini");
         /// <summary>프로그램 시작 시 시스템 트레이로 최소화할지 여부</summary>
         private bool _startMinimizedToTray;
         #endregion
@@ -932,7 +932,7 @@ namespace TalesWeaver_Cursor_Assistance
             {
                 Process.Start(new ProcessStartInfo
                 {
-                    FileName = "https://github.com/Bad-Factory/TalesWeaver_Cursor_Assistance",
+                    FileName = "https://github.com/Bad-Factory/TalesWeaver_Assistance",
                     UseShellExecute = true
                 });
             }
