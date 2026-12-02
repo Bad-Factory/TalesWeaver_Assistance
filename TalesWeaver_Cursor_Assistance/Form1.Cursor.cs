@@ -1,5 +1,6 @@
 using System;
 using System.Drawing;
+using System.Drawing.Imaging;
 using System.IO;
 using System.Windows.Forms;
 
@@ -259,7 +260,42 @@ namespace TalesWeaver_Cursor_Assistance
         }
 
         /// <summary>
-        /// 현재 이미지 파일과 크기/투명도/클릭 상태(누름 시 90%)를 바탕으로 커서 비트맵을 생성하여 오버레이 폼에 적용합니다.
+        /// 클릭(누름) 상태일 때 커서 이미지 색상을 약간 강조/변형한 새 32bpp ARGB 비트맵을 반환합니다.
+        /// </summary>
+        private static Bitmap CreatePressedTintedBitmap(Bitmap source)
+        {
+            Bitmap result = new Bitmap(source.Width, source.Height, PixelFormat.Format32bppArgb);
+
+            ColorMatrix colorMatrix = new ColorMatrix(new float[][]
+            {
+                new float[] { 0.88f,  0.00f,  0.00f,  0.00f, 0.00f },
+                new float[] { 0.00f,  1.08f,  0.00f,  0.00f, 0.00f },
+                new float[] { 0.00f,  0.00f,  1.06f,  0.00f, 0.00f },
+                new float[] { 0.00f,  0.00f,  0.00f,  1.00f, 0.00f },
+                new float[] { -0.02f, 0.04f,  0.03f,  0.00f, 1.00f }
+            });
+
+            using (Graphics g = Graphics.FromImage(result))
+            using (ImageAttributes attributes = new ImageAttributes())
+            {
+                attributes.SetColorMatrix(colorMatrix, ColorMatrixFlag.Default, ColorAdjustType.Bitmap);
+                g.Clear(Color.Transparent);
+                g.DrawImage(
+                    source,
+                    new Rectangle(0, 0, result.Width, result.Height),
+                    0,
+                    0,
+                    source.Width,
+                    source.Height,
+                    GraphicsUnit.Pixel,
+                    attributes);
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// 현재 이미지 파일과 크기/투명도/클릭 상태(누름 시 90% 축소 및 색상 변화)를 바탕으로 커서 비트맵을 생성하여 오버레이 폼에 적용합니다.
         /// </summary>
         private void SetCursor()
         {
@@ -284,13 +320,17 @@ namespace TalesWeaver_Cursor_Assistance
                     }
                 }
 
-                double pressScale = this._isMousePressedCached ? 0.9 : 1.0;
+                bool isPressed = this._isMousePressedCached;
+                double pressScale = isPressed ? 0.9 : 1.0;
                 int targetSize = Math.Max(1, (int)Math.Round(this.CursorSize * 2 * pressScale));
 
                 Bitmap nextBitmap;
                 using (sourceBitmap)
+                using (Bitmap resizedBitmap = new Bitmap(sourceBitmap, new Size(targetSize, targetSize)))
                 {
-                    nextBitmap = new Bitmap(sourceBitmap, new Size(targetSize, targetSize));
+                    nextBitmap = isPressed
+                        ? CreatePressedTintedBitmap(resizedBitmap)
+                        : new Bitmap(resizedBitmap, new Size(resizedBitmap.Width, resizedBitmap.Height));
                 }
 
                 Bitmap previousBitmap = Form1.mBitmap_Mouse;
