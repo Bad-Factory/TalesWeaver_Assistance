@@ -384,7 +384,8 @@ namespace TalesWeaver_Assistance
 
         #region [4. 단축키 트리거 및 백그라운드 순차 키 전송 워커]
         /// <summary>
-        /// 키보드 후크에서 전달된 키가 퀵슬롯 단축키와 일치하고 기능이 활성화된 상태면 선택된 F키 시퀀스 스냅샷을 전송 큐에 등록합니다.
+        /// 키보드 후크에서 전달된 키가 퀵슬롯 단축키와 일치하고 기능이 활성화된 상태면 선택된 F키 시퀀스 스냅샷을 1회 전송 큐에 등록합니다.
+        /// 이미 시퀀스를 전송 중인 경우에는 중복 적재를 방지합니다.
         /// </summary>
         /// <param name="pressedKey">눌린 키 코드</param>
         /// <returns>퀵슬롯 단축키가 트리거되어 큐에 등록되었으면 <c>true</c>, 아니면 <c>false</c>를 반환합니다.</returns>
@@ -392,6 +393,7 @@ namespace TalesWeaver_Assistance
         {
             if (!this._quickSlotEnabled) return false;
             if (this._isCapturingQuickSlotHotkey) return false;
+            if (this._isQuickSlotExecuting) return false;
             if (this._quickSlotHotkey == Keys.None || pressedKey != this._quickSlotHotkey) return false;
             if (!this.IsFeatureActiveNow()) return false;
 
