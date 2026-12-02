@@ -152,6 +152,26 @@ namespace TalesWeaver_Assistance
         private static extern short GetAsyncKeyState(int vKey);
         #endregion
 
+        #region [1-5. 테마 상수]
+        /// <summary>Stormy morning 팔레트의 폼 배경색입니다.</summary>
+        private static readonly Color StormySurfaceBg = Color.FromArgb(244, 248, 252);
+
+        /// <summary>Stormy morning 팔레트의 비활성 버튼 및 카드 배경색입니다.</summary>
+        private static readonly Color StormyCardBg = Color.FromArgb(236, 244, 252);
+
+        /// <summary>Stormy morning 팔레트의 아이스 블루(#BDDDFC) 틴트 색상입니다.</summary>
+        private static readonly Color StormyIceTint = Color.FromArgb(189, 221, 252);
+
+        /// <summary>Stormy morning 팔레트의 스카이 블루(#88BDF2) 강조 색상입니다.</summary>
+        private static readonly Color StormySkyAccent = Color.FromArgb(136, 189, 242);
+
+        /// <summary>Stormy morning 팔레트의 스틸 블루(#6A89A7) 보조 색상입니다.</summary>
+        private static readonly Color StormySteel = Color.FromArgb(106, 137, 167);
+
+        /// <summary>Stormy morning 팔레트의 다크 슬레이트 네이비(#384959) 주 텍스트 및 강조 색상입니다.</summary>
+        private static readonly Color StormyDarkNavy = Color.FromArgb(56, 73, 89);
+        #endregion
+
         #endregion
 
         #region [2. 공통 필드 및 상태 변수 (Common Fields & State)]
@@ -169,7 +189,7 @@ namespace TalesWeaver_Assistance
         private bool _startMinimizedToTray;
         #endregion
 
-        #region [3. 생성자 및 폼 생명주기 (Constructor & Lifecycle)]
+        #region [3. 생성자 및 폼 생명주기, 테마 (Constructor & Lifecycle, Theme)]
         /// <summary>
         /// <see cref="Form1"/>의 새 인스턴스를 초기화하고 커서·스킬·편의·퀵슬롯 모듈과 디자이너 컨트롤을 구성합니다.
         /// </summary>
@@ -183,6 +203,112 @@ namespace TalesWeaver_Assistance
             this.InitializeQuickSlotModule();
 
             this.Icon = System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+        }
+
+        /// <summary>
+        /// Stormy morning 색상을 폼, 그룹박스, 라벨, 버튼, 링크 및 구분선에 적용하고 상태 UI를 동기화합니다.
+        /// </summary>
+        private void ApplyStormyMorningTheme()
+        {
+            this.BackColor = StormySurfaceBg;
+            this.ForeColor = StormyDarkNavy;
+
+            GroupBox[] groups =
+            {
+                this.groupBox_Skill,
+                this.groupBox_CustomCursor,
+                this.groupBox_Convenience,
+                this.groupBox_QuickSlot
+            };
+
+            foreach (GroupBox gb in groups)
+            {
+                if (gb == null) continue;
+                gb.BackColor = StormySurfaceBg;
+                gb.ForeColor = StormyDarkNavy;
+            }
+
+            Label[] mutedLabels =
+            {
+                this.label1,
+                this.label2,
+                this.label_Skill_Range,
+                this.label_Skill_AttackRange,
+                this.label_Skill_RangeOpacity,
+                this.label_SpaceToEnter_Duration,
+                this.label_ClockOverlay_Opacity,
+                this.label_QuickSlot_Delay
+            };
+
+            foreach (Label lbl in mutedLabels)
+            {
+                if (lbl != null)
+                {
+                    lbl.ForeColor = StormyDarkNavy;
+                }
+            }
+
+            Button[] flatButtons =
+            {
+                this.button_OnlyWhenTalesWeaverRunning,
+                this.button_SkillOverlay_Enable,
+                this.button_CursorOverlay_Enable,
+                this.button_QuickSlot_Enable,
+                this.button_BrowseCursorImage,
+                this.button_Skill_RangeColor,
+                this.button_Skill_AttackRangeColor
+            };
+
+            foreach (Button btn in flatButtons)
+            {
+                if (btn == null) continue;
+                btn.FlatStyle = FlatStyle.Flat;
+                btn.FlatAppearance.BorderColor = StormySteel;
+                btn.FlatAppearance.BorderSize = 1;
+                btn.FlatAppearance.MouseOverBackColor = StormyIceTint;
+            }
+
+            if (this.buttons_QuickSlot_FKeys != null)
+            {
+                foreach (Button fBtn in this.buttons_QuickSlot_FKeys)
+                {
+                    if (fBtn == null) continue;
+                    fBtn.FlatStyle = FlatStyle.Flat;
+                    fBtn.FlatAppearance.BorderColor = StormySteel;
+                    fBtn.FlatAppearance.BorderSize = 1;
+                    fBtn.FlatAppearance.MouseOverBackColor = StormyIceTint;
+                }
+            }
+
+            if (this.button_Apply != null)
+            {
+                this.button_Apply.FlatStyle = FlatStyle.Flat;
+                this.button_Apply.FlatAppearance.BorderSize = 0;
+                this.button_Apply.FlatAppearance.MouseOverBackColor = StormySteel;
+                this.button_Apply.BackColor = StormyDarkNavy;
+                this.button_Apply.ForeColor = Color.White;
+            }
+
+            if (this.linkLabel_GitHub != null)
+            {
+                this.linkLabel_GitHub.LinkColor = StormySteel;
+                this.linkLabel_GitHub.ActiveLinkColor = StormyDarkNavy;
+            }
+
+            if (this.panel_SkillSeparator != null)
+            {
+                this.panel_SkillSeparator.BackColor = StormyIceTint;
+            }
+            if (this.panel_ConvenienceSeparator1 != null)
+            {
+                this.panel_ConvenienceSeparator1.BackColor = StormyIceTint;
+            }
+
+            this.SyncOnlyWhenTalesWeaverRunningUi();
+            this.SyncSkillOverlayEnableUi();
+            this.SyncCursorOverlayEnableUi();
+            this.SyncQuickSlotEnableButtonUi();
+            this.SyncQuickSlotButtonsUi();
         }
 
         /// <summary>
@@ -220,6 +346,7 @@ namespace TalesWeaver_Assistance
                 this.StartSpaceToEnterHook();
                 this.StartFocusMonitor();
                 this.UpdateOverlayVisibilityByFocus(forceRefresh: true);
+                this.ApplyStormyMorningTheme();
             }
             catch (Exception ex)
             {
@@ -254,6 +381,7 @@ namespace TalesWeaver_Assistance
                 this.InitSkillUiOnShown();
                 this.SyncQuickSlotHotkeyUi();
                 this.UpdateOverlayVisibilityByFocus(forceRefresh: true);
+                this.ApplyStormyMorningTheme();
             }
             this.mIsLoadForm = true;
             this.EnsureFormLayoutSynced();
@@ -425,14 +553,14 @@ namespace TalesWeaver_Assistance
             if (this._onlyWhenTalesWeaverRunning)
             {
                 this.button_OnlyWhenTalesWeaverRunning.Text = "TalesWeaver 실행 중에만 활성화: ON";
-                this.button_OnlyWhenTalesWeaverRunning.BackColor = Color.FromArgb(212, 237, 218);
-                this.button_OnlyWhenTalesWeaverRunning.ForeColor = Color.FromArgb(21, 87, 36);
+                this.button_OnlyWhenTalesWeaverRunning.BackColor = StormyIceTint;
+                this.button_OnlyWhenTalesWeaverRunning.ForeColor = StormyDarkNavy;
             }
             else
             {
                 this.button_OnlyWhenTalesWeaverRunning.Text = "TalesWeaver 실행 중에만 활성화: OFF";
-                this.button_OnlyWhenTalesWeaverRunning.BackColor = Color.FromArgb(240, 240, 240);
-                this.button_OnlyWhenTalesWeaverRunning.ForeColor = SystemColors.ControlText;
+                this.button_OnlyWhenTalesWeaverRunning.BackColor = StormyCardBg;
+                this.button_OnlyWhenTalesWeaverRunning.ForeColor = StormySteel;
             }
         }
 
@@ -999,6 +1127,7 @@ namespace TalesWeaver_Assistance
         }
         #endregion
 
+        #region [8. Github]
         /// <summary>
         /// 하단 GitHub 링크 클릭 시 기본 브라우저로 프로젝트 저장소 페이지를 엽니다.
         /// </summary>
@@ -1019,5 +1148,15 @@ namespace TalesWeaver_Assistance
                 MessageBox.Show("GitHub 링크를 열 수 없습니다: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Hand);
             }
         }
+        private void linkLabel_GitHub_MouseEnter(object sender, EventArgs e)
+        {
+            this.linkLabel_GitHub.LinkColor = StormyDarkNavy;
+        }
+
+        private void linkLabel_GitHub_MouseLeave(object sender, EventArgs e)
+        {
+            this.linkLabel_GitHub.LinkColor = StormySteel;
+        }
+        #endregion
     }
 }
