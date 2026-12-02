@@ -11,47 +11,47 @@ namespace TalesWeaver_Assistance
     public partial class Form1
     {
         #region [1. 편의 기능 필드 및 상태 변수]
-        /// <summary>키 치환 기능 활성화 여부</summary>
+        /// <summary>Space → Enter 키 치환 기능 활성화 여부 (기본값: true)</summary>
         private bool _spaceToEnterEnabled = true;
-        /// <summary>숫자 키(1~5) 입력 후 Space를 Enter로 변환할 유지 시간(ms, 최대 2000)</summary>
+        /// <summary>숫자 키(1~5) 입력 후 Space를 Enter로 변환할 유지 시간(ms, 0 ~ MAX_SPACE_TO_ENTER_DURATION_MS)</summary>
         private int _spaceToEnterDurationMs = 200;
-        /// <summary>치환 모드가 유지되는 만료 시각(64비트 단조 증가 Tick)</summary>
+        /// <summary>키 치환 모드가 유지되는 만료 시각(64비트 단조 증가 Tick)</summary>
         private long _spaceAsEnterUntilTick = 0;
-        /// <summary>치환 만료 시각 접근 동기화를 위한 잠금 객체</summary>
+        /// <summary>치환 만료 시각(_spaceAsEnterUntilTick) 접근 동기화를 위한 잠금 객체</summary>
         private readonly object _spaceEnterLock = new object();
-        /// <summary>GC 수거 방지를 위해 유지하는 키보드 후크 콜백 인스턴스</summary>
+        /// <summary>GC(가비지 컬렉터) 수거 방지를 위해 참조를 유지하는 저수준 키보드 후크 콜백 대리자 인스턴스</summary>
         private LowLevelKeyboardProc _keyboardProc;
-        /// <summary>등록된 저수준 키보드 후크 핸들</summary>
+        /// <summary>등록된 전역 저수준 키보드 후크(WH_KEYBOARD_LL) 핸들</summary>
         private IntPtr _keyboardHookId = IntPtr.Zero;
 
         /// <summary>현재시간 오버레이 너비(px)</summary>
         private const int CLOCK_OVERLAY_WIDTH = 220;
         /// <summary>현재시간 오버레이 높이(px)</summary>
         private const int CLOCK_OVERLAY_HEIGHT = 40;
-        /// <summary>게임 화면 우측 끝에서 안쪽으로 들어가는 X 오프셋(px)</summary>
+        /// <summary>대상 게임 클라이언트 화면 우측 끝에서 안쪽으로 들어가는 X 오프셋(px)</summary>
         private const int CLOCK_OFFSET_RIGHT_X = 257;
-        /// <summary>게임 화면 상단에서 내려오는 Y 오프셋(px)</summary>
+        /// <summary>대상 게임 클라이언트 화면 상단에서 아래로 내려오는 Y 오프셋(px)</summary>
         private const int CLOCK_OFFSET_TOP_Y = 13;
-        /// <summary>현재시간 오버레이 갱신 주기(ms)</summary>
+        /// <summary>현재시간 오버레이 위치 및 시각 갱신 타이머 주기(ms)</summary>
         private const int CLOCK_TIMER_INTERVAL_MS = 250;
 
-        /// <summary>현재시간 오버레이 활성화 여부</summary>
+        /// <summary>현재시간 오버레이 활성화 여부 (기본값: true)</summary>
         private bool _clockOverlayEnabled = true;
-        /// <summary>현재시간 오버레이 투명도(0~100)</summary>
+        /// <summary>현재시간 오버레이 투명도(0 ~ 100%, 0이면 숨김)</summary>
         private int _clockOverlayOpacity = 100;
-        /// <summary>마우스 투과 레이어드 현재시간 오버레이 폼</summary>
+        /// <summary>마우스 클릭 투과 및 비활성 표시를 지원하는 현재시간 오버레이 GDI 폼</summary>
         private GdiForm _clockOverlayForm;
-        /// <summary>현재시간 및 위치 갱신 타이머</summary>
+        /// <summary>현재시간 문자열 및 게임 창 기준 위치를 주기적으로 갱신하는 타이머</summary>
         private System.Windows.Forms.Timer _clockOverlayTimer;
-        /// <summary>마지막으로 그린 시간 문자열 캐시</summary>
+        /// <summary>불필요한 비트맵 재생성을 방지하기 위한 마지막 렌더링 시간 문자열 캐시</summary>
         private string _lastRenderedClockText = string.Empty;
-        /// <summary>마지막으로 적용한 오버레이 좌표 캐시</summary>
+        /// <summary>불필요한 창 이동을 방지하기 위한 마지막 적용 오버레이 좌표 캐시</summary>
         private Point _lastClockLocation = new Point(int.MinValue, int.MinValue);
         #endregion
 
-        #region [2. 편의 기능 모듈 초기화 및 설정 동기화]
+        #region [2. 편의 기능 모듈 초기화, 설정 동기화 및 리소스 해제]
         /// <summary>
-        /// 편의 기능 모듈의 기본값을 초기화합니다.
+        /// 편의 기능 모듈(Space → Enter 치환 및 현재시간 오버레이)의 런타임 필드 기본값을 초기화합니다.
         /// </summary>
         private void InitializeConvenienceModule()
         {
@@ -60,10 +60,12 @@ namespace TalesWeaver_Assistance
             this._spaceAsEnterUntilTick = 0;
             this._clockOverlayEnabled = true;
             this._clockOverlayOpacity = 100;
+            this._lastRenderedClockText = string.Empty;
+            this._lastClockLocation = new Point(int.MinValue, int.MinValue);
         }
 
         /// <summary>
-        /// Form1_Load 시 편의 기능 관련 UI 컨트롤 및 현재시간 오버레이를 초기화합니다.
+        /// Form1_Load 시 편의 기능 관련 UI 컨트롤 상태를 동기화하고 현재시간 오버레이 및 타이머를 시작합니다.
         /// </summary>
         private void InitConvenienceUiOnLoad()
         {
@@ -99,7 +101,43 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// UI에서 키 치환 및 현재시간 오버레이 설정값을 검증하고 적용합니다.
+        /// Form1_Shown 시 초기화 누락이 발생한 경우 편의 기능 UI 컨트롤과 오버레이 상태를 재동기화합니다.
+        /// </summary>
+        private void InitConvenienceUiOnShown()
+        {
+            if (this.checkBox_SpaceToEnter_Enable != null)
+            {
+                this.checkBox_SpaceToEnter_Enable.Checked = this._spaceToEnterEnabled;
+            }
+            if (this.textBox_SpaceToEnter_Duration != null)
+            {
+                this.textBox_SpaceToEnter_Duration.Text = this._spaceToEnterDurationMs.ToString();
+                this.textBox_SpaceToEnter_Duration.Enabled = this._spaceToEnterEnabled;
+            }
+            if (this.checkBox_ClockOverlay_Enable != null)
+            {
+                this.checkBox_ClockOverlay_Enable.Checked = this._clockOverlayEnabled;
+            }
+            if (this.trackBar_ClockOverlay_Opacity != null)
+            {
+                this.trackBar_ClockOverlay_Opacity.Value = Math.Max(
+                    this.trackBar_ClockOverlay_Opacity.Minimum,
+                    Math.Min(this.trackBar_ClockOverlay_Opacity.Maximum, this._clockOverlayOpacity));
+                this.trackBar_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
+            }
+            if (this.label_ClockOverlay_Opacity != null)
+            {
+                this.label_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
+            }
+
+            this.UpdateClockOpacityLabel();
+            this.EnsureClockOverlayCreated();
+            this.StartClockOverlayTimer();
+            this.SyncClockOverlayState(forceRedraw: true);
+        }
+
+        /// <summary>
+        /// UI에 입력된 키 치환 유지 시간 및 현재시간 오버레이 설정값을 검증하고 즉시 적용합니다.
         /// </summary>
         private void ApplyConvenienceSettingsFromUi()
         {
@@ -136,14 +174,22 @@ namespace TalesWeaver_Assistance
                 this.label_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
             }
 
+            if (!this._spaceToEnterEnabled)
+            {
+                this.ResetSpaceToEnterTimer();
+            }
+
             this.UpdateClockOpacityLabel();
             this.ApplyQuickSlotSettingsFromUi();
             this.SyncClockOverlayState(forceRedraw: true);
         }
 
         /// <summary>
-        /// INI 키-값이 편의 기능 설정 항목이면 파싱하여 반영합니다.
+        /// INI 설정 파일의 키-값 쌍이 편의 기능 항목에 해당하면 파싱하여 필드에 반영합니다.
         /// </summary>
+        /// <param name="key">INI 설정 키 이름</param>
+        /// <param name="value">INI 설정 문자열 값</param>
+        /// <returns>편의 기능 설정 항목으로 처리되었으면 true, 아니면 false</returns>
         private bool TryLoadConvenienceSetting(string key, string value)
         {
             if (key == "SpaceToEnter_Enable" && bool.TryParse(value, out bool parsedSpaceToEnterEnable))
@@ -170,7 +216,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 편의 기능 설정값의 유효 범위를 보정합니다.
+        /// 편의 기능 관련 설정값들이 허용된 유효 범위 내에 있도록 보정합니다.
         /// </summary>
         private void NormalizeConvenienceSettings()
         {
@@ -181,7 +227,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// Space → Enter 치환 만료 타이머를 초기화합니다.
+        /// 진행 중인 Space → Enter 치환 만료 시각을 즉시 초기화하여 치환 대기 상태를 해제합니다.
         /// </summary>
         private void ResetSpaceToEnterTimer()
         {
@@ -190,11 +236,21 @@ namespace TalesWeaver_Assistance
                 this._spaceAsEnterUntilTick = 0;
             }
         }
+
+        /// <summary>
+        /// 편의 기능 모듈에서 사용 중인 키보드 후크, 타이머 및 오버레이 폼 리소스를 일괄 정리합니다.
+        /// </summary>
+        private void DisposeConvenienceModule()
+        {
+            this.ResetSpaceToEnterTimer();
+            this.StopSpaceToEnterHook();
+            this.DisposeClockOverlay();
+        }
         #endregion
 
         #region [3. 편의 기능 UI 이벤트 핸들러]
         /// <summary>
-        /// 'Space → Enter 치환 (1~5 키) 기능 사용' 체크박스 상태 변경 시 활성화 여부와 입력창 상태 및 타이머를 동기화합니다.
+        /// 'Space → Enter 치환 (1~5 키) 기능 사용' 체크박스 변경 시 기능 활성 여부와 유지 시간 입력창, 만료 타이머를 동기화합니다.
         /// </summary>
         private void checkBox_SpaceToEnter_Enable_CheckedChanged(object sender, EventArgs e)
         {
@@ -214,7 +270,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 현재시간 오버레이 사용 체크박스 변경 시 오버레이 표시 상태를 동기화합니다.
+        /// '현재시간 오버레이 표시' 체크박스 변경 시 투명도 컨트롤 활성 상태와 오버레이 표시를 동기화합니다.
         /// </summary>
         private void checkBox_ClockOverlay_Enable_CheckedChanged(object sender, EventArgs e)
         {
@@ -235,18 +291,19 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 현재시간 오버레이 투명도 트랙바 스크롤 시 투명도를 즉시 반영합니다.
+        /// 현재시간 오버레이 투명도 트랙바 스크롤 시 변경된 불투명도를 오버레이에 즉시 반영합니다.
         /// </summary>
         private void trackBar_ClockOverlay_Opacity_Scroll(object sender, EventArgs e)
         {
             if (this.trackBar_ClockOverlay_Opacity == null) return;
+
             this._clockOverlayOpacity = this.trackBar_ClockOverlay_Opacity.Value;
             this.UpdateClockOpacityLabel();
             this.SyncClockOverlayState(forceRedraw: true);
         }
 
         /// <summary>
-        /// 현재시간 투명도 라벨 텍스트를 갱신합니다.
+        /// 현재시간 오버레이 투명도 안내 라벨 텍스트를 갱신합니다.
         /// </summary>
         private void UpdateClockOpacityLabel()
         {
@@ -259,7 +316,7 @@ namespace TalesWeaver_Assistance
 
         #region [4. 현재시간 오버레이 렌더링 및 위치 제어]
         /// <summary>
-        /// 마우스 투과용 GdiForm 오버레이 인스턴스를 생성합니다.
+        /// 마우스 클릭 투과용 GdiForm 기반 현재시간 오버레이 인스턴스가 유효하지 않으면 새로 생성하고 핸들을 초기화합니다.
         /// </summary>
         private void EnsureClockOverlayCreated()
         {
@@ -279,7 +336,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 현재시간 오버레이 갱신 타이머를 시작합니다.
+        /// 현재시간 오버레이의 시각 및 위치를 주기적으로 갱신하는 UI 타이머를 시작합니다.
         /// </summary>
         private void StartClockOverlayTimer()
         {
@@ -294,7 +351,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 타이머 틱마다 현재시간 오버레이의 위치와 시각을 갱신합니다.
+        /// 타이머 틱마다 현재시간 오버레이의 표시 여부, 좌표 및 현재 시각을 동기화합니다.
         /// </summary>
         private void ClockOverlayTimer_Tick(object sender, EventArgs e)
         {
@@ -302,8 +359,9 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 현재 활성화 조건, 게임 창 위치, 현재시간 및 투명도에 따라 오버레이 표시 상태를 동기화합니다.
+        /// 기능 활성 조건, 게임 창 위치, 현재 시각 문자열 및 투명도에 따라 현재시간 오버레이를 갱신하거나 숨깁니다.
         /// </summary>
+        /// <param name="forceRedraw">캐시와 무관하게 비트맵 및 창 상태를 강제로 다시 그릴지 여부</param>
         private void SyncClockOverlayState(bool forceRedraw)
         {
             if (this.IsDisposed) return;
@@ -335,13 +393,14 @@ namespace TalesWeaver_Assistance
                 this._clockOverlayForm.Location = targetLocation;
                 this._lastClockLocation = targetLocation;
 
-                if (forceRedraw || textChanged || this._clockOverlayForm.Handle == IntPtr.Zero)
+                if (forceRedraw || textChanged || !this._clockOverlayForm.IsHandleCreated)
                 {
                     byte alphaByte = (byte)Math.Max(0, Math.Min(255, (int)Math.Round(this._clockOverlayOpacity / 100.0 * 255.0)));
                     using (Bitmap bmp = CreateClockOverlayBitmap(currentTimeText))
                     {
                         this._clockOverlayForm.SetBitmap(bmp, alphaByte);
                     }
+                    this._lastRenderedClockText = currentTimeText;
                 }
 
                 if (!this._clockOverlayForm.Visible)
@@ -363,8 +422,11 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 게임 화면 우측 끝에서 안쪽으로 X 300, Y 15 위치의 오버레이 좌표를 계산합니다.
+        /// 대상 게임 클라이언트 영역 우측 상단 기준(우측 끝에서 X -257px, 상단에서 Y +13px)의 화면 좌표를 계산합니다.
+        /// 게임 창을 찾지 못하면 주 모니터 우측 상단을 기준으로 좌표를 반환합니다.
         /// </summary>
+        /// <param name="location">계산된 오버레이 좌상단 스크린 좌표</param>
+        /// <returns>좌표 계산 성공 여부</returns>
         private bool TryGetClockOverlayLocation(out Point location)
         {
             location = Point.Empty;
@@ -397,13 +459,15 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 둥근 모서리와 얇은 외곽선, 현재시간 문자열이 포함된 32bpp ARGB 비트맵(260x40)을 생성합니다.
+        /// 둥근 모서리, 이중 외곽선(검정 + 연보라 #B5A6F7), 현재 시각 텍스트가 렌더링된 32bpp ARGB 비트맵(220x40)을 생성합니다.
         /// </summary>
+        /// <param name="timeText">오버레이 중앙에 표시할 시각 문자열</param>
+        /// <returns>생성된 32bpp ARGB 비트맵 (호출 측에서 Dispose 필요)</returns>
         private static Bitmap CreateClockOverlayBitmap(string timeText)
         {
             const float cornerRadius = 8f;       // 바깥 모서리 둥근 정도(px)
-            const float outerBorderWidth = 1.5f; // 바깥쪽 검정 외곽선 두께(px) - 2f~3.5f 범위로 조절 가능
-            const float innerBorderWidth = 1.5f; // 안쪽 #b5a6f7 외곽선 두께(px)
+            const float outerBorderWidth = 1.5f; // 바깥쪽 검정 외곽선 두께(px)
+            const float innerBorderWidth = 1.5f; // 안쪽 #B5A6F7 외곽선 두께(px)
 
             Bitmap bmp = new Bitmap(CLOCK_OVERLAY_WIDTH, CLOCK_OVERLAY_HEIGHT, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
             using (Graphics g = Graphics.FromImage(bmp))
@@ -412,7 +476,7 @@ namespace TalesWeaver_Assistance
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
 
-                // 1) 바깥쪽 외곽선(검정)
+                // 1) 바깥쪽 검정 외곽선 렌더링
                 float halfOuter = outerBorderWidth / 2f;
                 RectangleF outerRect = new RectangleF(
                     halfOuter,
@@ -426,7 +490,7 @@ namespace TalesWeaver_Assistance
                     g.DrawPath(outerBorderPen, outerPath);
                 }
 
-                // 2) 안쪽 영역(배경 + #b5a6f7 외곽선)
+                // 2) 안쪽 반투명 어두운 배경 및 연보라(#B5A6F7) 테두리 렌더링
                 float innerInset = outerBorderWidth + (innerBorderWidth / 2f);
                 float innerRadius = Math.Max(0f, cornerRadius - outerBorderWidth);
                 RectangleF innerRect = new RectangleF(
@@ -443,6 +507,7 @@ namespace TalesWeaver_Assistance
                     g.DrawPath(innerBorderPen, innerPath);
                 }
 
+                // 3) 현재 시각 문자열 중앙 정렬 렌더링
                 using (Font font = new Font("Consolas", 12.5f, FontStyle.Bold, GraphicsUnit.Point))
                 using (SolidBrush textBrush = new SolidBrush(Color.White))
                 using (StringFormat sf = new StringFormat
@@ -458,8 +523,11 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 지정한 사각형과 반지름으로 둥근 모서리 GraphicsPath를 생성합니다.
+        /// 지정한 경계 사각형과 모서리 반지름을 기반으로 둥근 직사각형 GraphicsPath를 생성합니다.
         /// </summary>
+        /// <param name="bounds">경계 사각형 영역</param>
+        /// <param name="radius">모서리 둥근 반지름(px)</param>
+        /// <returns>닫힌 둥근 직사각형 경로</returns>
         private static GraphicsPath CreateRoundedRectanglePath(RectangleF bounds, float radius)
         {
             GraphicsPath path = new GraphicsPath();
@@ -477,18 +545,18 @@ namespace TalesWeaver_Assistance
 
             RectangleF arc = new RectangleF(bounds.X, bounds.Y, diameter, diameter);
 
-            // 좌상단
+            // 좌상단 호
             path.AddArc(arc, 180f, 90f);
 
-            // 우상단
+            // 우상단 호
             arc.X = bounds.Right - diameter;
             path.AddArc(arc, 270f, 90f);
 
-            // 우하단
+            // 우하단 호
             arc.Y = bounds.Bottom - diameter;
             path.AddArc(arc, 0f, 90f);
 
-            // 좌하단
+            // 좌하단 호
             arc.X = bounds.Left;
             path.AddArc(arc, 90f, 90f);
 
@@ -497,7 +565,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 현재시간 오버레이를 숨깁니다.
+        /// 현재시간 오버레이 폼을 숨기고 위치/텍스트 캐시를 초기화합니다.
         /// </summary>
         private void HideClockOverlay()
         {
@@ -506,10 +574,11 @@ namespace TalesWeaver_Assistance
                 this._clockOverlayForm.Hide();
             }
             this._lastClockLocation = new Point(int.MinValue, int.MinValue);
+            this._lastRenderedClockText = string.Empty;
         }
 
         /// <summary>
-        /// 현재시간 오버레이 타이머와 폼 리소스를 해제합니다.
+        /// 현재시간 오버레이 갱신 타이머와 GdiForm 리소스를 정리하고 해제합니다.
         /// </summary>
         private void DisposeClockOverlay()
         {
@@ -530,12 +599,15 @@ namespace TalesWeaver_Assistance
                 }
                 this._clockOverlayForm = null;
             }
+
+            this._lastClockLocation = new Point(int.MinValue, int.MinValue);
+            this._lastRenderedClockText = string.Empty;
         }
         #endregion
 
-        #region [5. 저수준 키보드 후크 (1~5 입력 후 Space -> Enter 치환)]
+        #region [5. 저수준 키보드 후크 (전역 단축키 및 1~5 입력 후 Space → Enter 치환)]
         /// <summary>
-        /// 32비트 Environment.TickCount의 오버플로/부호 반전을 보정한 64비트 단조 증가 밀리초 값을 반환합니다.
+        /// 32비트 Environment.TickCount의 49.7일 주기 오버플로 및 음수 반전을 보정한 64비트 단조 증가 밀리초 값을 반환합니다.
         /// </summary>
         private static long GetSafeTickCount64()
         {
@@ -543,7 +615,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 전역 저수준 키보드 후크(WH_KEYBOARD_LL)를 설치합니다.
+        /// 전역 저수준 키보드 후크(WH_KEYBOARD_LL)를 설치하여 단축키 감지 및 Space → Enter 치환을 시작합니다.
         /// </summary>
         private void StartSpaceToEnterHook()
         {
@@ -559,7 +631,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 등록된 전역 저수준 키보드 후크를 해제합니다.
+        /// 설치된 전역 저수준 키보드 후크를 해제하고 콜백 참조를 정리합니다.
         /// </summary>
         private void StopSpaceToEnterHook()
         {
@@ -571,15 +643,20 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 입력된 가상 키 코드가 상단 숫자키(1~5) 또는 넘패드(1~5)인지 판별합니다.
+        /// 입력된 가상 키 코드(vkCode)가 상단 숫자키(1~5: 0x31~0x35) 또는 넘패드 숫자키(1~5: 0x61~0x65)인지 판별합니다.
         /// </summary>
+        /// <param name="vkCode">Win32 가상 키 코드</param>
+        /// <returns>트리거 대상 숫자키(1~5)이면 true, 아니면 false</returns>
         private static bool IsTriggerNumberKey(int vkCode)
         {
             return (vkCode >= 0x31 && vkCode <= 0x35) || (vkCode >= 0x61 && vkCode <= 0x65);
         }
 
         /// <summary>
-        /// 저수준 키보드 후크 콜백: 기능 활성 상태에서 1~5 키 입력 후 지정 시간(최대 2000ms) 이내에 눌린 Space를 Enter로 치환합니다.
+        /// 전역 저수준 키보드 후크 콜백 메서드입니다.
+        /// 1) 스킬 범위 오버레이 토글 단축키 처리
+        /// 2) 퀵슬롯 빠른 사용 실행 단축키 처리
+        /// 3) 기능 활성 상태에서 숫자키(1~5) 입력 후 지정 유지 시간 이내에 눌린 Space 키를 Enter 키로 치환
         /// </summary>
         private IntPtr KeyboardHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
         {
@@ -589,17 +666,21 @@ namespace TalesWeaver_Assistance
                 if (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN)
                 {
                     int vkCode = Marshal.ReadInt32(lParam);
+                    Keys keyWithModifiers = GetCurrentModifierKeys() | (Keys)vkCode;
 
+                    // 1. 스킬 범위 오버레이 토글 단축키 확인
                     if (this.TryToggleSkillOverlayByHotkey((Keys)vkCode))
                     {
                         return CallNextHookEx(this._keyboardHookId, nCode, wParam, lParam);
                     }
 
-                    if (this.TryTriggerQuickSlotByHotkey((Keys)vkCode))
+                    // 2. 퀵슬롯 빠른 사용 단축키 확인 (수식키 조합 포함 대응)
+                    if (this.TryTriggerQuickSlotByHotkey(keyWithModifiers) || this.TryTriggerQuickSlotByHotkey((Keys)vkCode))
                     {
                         return CallNextHookEx(this._keyboardHookId, nCode, wParam, lParam);
                     }
 
+                    // 3. 1~5 키 입력 후 지정 시간 이내 Space → Enter 치환 처리
                     if (this._spaceToEnterEnabled)
                     {
                         if (IsTriggerNumberKey(vkCode) && this.IsFeatureActiveNow())
@@ -632,7 +713,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// Enter 키의 KeyDown 및 KeyUp 이벤트를 순차적으로 발생시킵니다.
+        /// Enter 키(VK_RETURN)의 KeyDown 및 KeyUp 이벤트를 순차적으로 발생시켜 입력을 시뮬레이션합니다.
         /// </summary>
         private static void SendEnterKey()
         {

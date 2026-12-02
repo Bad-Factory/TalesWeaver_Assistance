@@ -10,26 +10,26 @@ namespace TalesWeaver_Assistance
     public partial class Form1
     {
         #region [1. 커서 오버레이 필드 및 상태 변수]
-        /// <summary>커서 오버레이 사용 여부 (기본값: true = 활성)</summary>
+        /// <summary>커서 오버레이 기능 사용 여부 (기본값: true = 활성)</summary>
         private bool _cursorOverlayEnabled = true;
-        /// <summary>마우스 커서 오버레이를 표시하는 GDI 투명 폼</summary>
+        /// <summary>마우스 커서 오버레이를 표시하는 GDI 레이어드 투명 폼</summary>
         private GdiForm mCursorForm;
         /// <summary>현재 렌더링 중인 마우스 커서 비트맵 캐시</summary>
         private static Bitmap mBitmap_Mouse;
 
-        /// <summary>현재 적용된 커서 이미지 파일 경로(상대 경로는 실행 폴더 기준)</summary>
+        /// <summary>현재 적용된 커서 이미지 식별자 또는 파일 경로 (상대 경로는 실행 폴더 기준)</summary>
         private string CursorImagePath = PRESET_DEFAULT;
-        /// <summary>커서 크기 배율 값 (렌더링 시 x2 픽셀 적용)</summary>
+        /// <summary>커서 오버레이 크기 (가로·세로 픽셀 값)</summary>
         private int CursorSize;
-        /// <summary>커서 불투명도 값 (0 ~ 255)</summary>
+        /// <summary>커서 오버레이 불투명도 값 (0 ~ 255)</summary>
         private byte CursorOpacity;
-        /// <summary>직전 마우스 클릭(누름) 상태 캐시</summary>
+        /// <summary>직전 마우스 버튼 누름(클릭) 상태 캐시</summary>
         private bool _isMousePressedCached;
         #endregion
 
         #region [2. 커서 모듈 초기화 및 해제]
         /// <summary>
-        /// 커서 오버레이 폼 및 기본 상태값을 초기화합니다.
+        /// 커서 오버레이 폼 및 기본 상태값(크기 80px, 불투명도 255)을 초기화합니다.
         /// </summary>
         private void InitializeCursorModule()
         {
@@ -39,7 +39,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// Form1_Load 시 커서 관련 UI를 초기화하고 커서 이미지를 적용합니다.
+        /// Form1_Load 시 커서 설정 UI 컨트롤 값을 반영하고 초기 커서 비트맵과 활성 상태를 동기화합니다.
         /// </summary>
         private void InitCursorUiOnLoad()
         {
@@ -53,19 +53,20 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// Form1_Shown 시 초기화 누락 시 커서 UI를 재동기화합니다.
+        /// Form1_Shown 시 초기화가 누락된 경우 커서 설정 UI와 오버레이 상태를 재동기화합니다.
         /// </summary>
         private void InitCursorUiOnShown()
         {
             if (this.textBox_Mouse_Size != null) this.textBox_Mouse_Size.Text = this.CursorSize.ToString();
             if (this.Mouse_Opacity != null) this.Mouse_Opacity.Value = this.CursorOpacity;
+
             this.UpdatePresetSelection();
             this.SetCursor();
             this.SyncCursorOverlayEnableUi();
         }
 
         /// <summary>
-        /// 커서 오버레이 폼 및 비트맵 리소스를 정리합니다.
+        /// 커서 오버레이 폼 및 캐싱된 커서 비트맵 리소스를 안전하게 해제합니다.
         /// </summary>
         private void DisposeCursorModule()
         {
@@ -84,6 +85,9 @@ namespace TalesWeaver_Assistance
         #endregion
 
         #region [3. 커서 오버레이 표시, 위치 추적 및 클릭 상태 동기화]
+        /// <summary>
+        /// 커서 오버레이 활성/비활성 토글 버튼의 텍스트와 배경·글자 색상을 현재 상태에 맞게 동기화합니다.
+        /// </summary>
         private void SyncCursorOverlayEnableUi()
         {
             if (this.button_CursorOverlay_Enable == null) return;
@@ -104,7 +108,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 커서 오버레이를 숨깁니다.
+        /// 화면에 표시 중인 커서 오버레이 폼을 숨깁니다.
         /// </summary>
         private void HideCursorOverlay()
         {
@@ -115,7 +119,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 현재 마우스 위치에 커서 오버레이를 비활성 상태로 표시합니다.
+        /// 커서 오버레이가 활성화된 경우 현재 마우스 좌표에 포커스 탈취 없이 오버레이를 표시하고 최상단 Z-순서를 유지합니다.
         /// </summary>
         private void ShowCursorOverlay()
         {
@@ -129,6 +133,8 @@ namespace TalesWeaver_Assistance
             {
                 IntPtr _ = this.mCursorForm.Handle;
             }
+
+            // 시스템 기본 커서 핫스팟과 자연스럽게 겹치도록 좌상단 1px 오프셋 적용
             Point cursorPos = Control.MousePosition;
             this.mCursorForm.Location = new Point(cursorPos.X - 1, cursorPos.Y - 1);
             ShowWindow(this.mCursorForm.Handle, SW_SHOWNOACTIVATE);
@@ -138,7 +144,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 마우스 이동 좌표로 커서 오버레이 위치를 갱신합니다.
+        /// 전역 마우스 훅에서 전달된 좌표로 커서 오버레이 폼의 위치를 즉시 이동합니다.
         /// </summary>
         private void UpdateCursorPosition(int x, int y)
         {
@@ -149,7 +155,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 마우스 버튼이 현재 눌려 있는지 여부를 반환합니다.
+        /// 현재 하나 이상의 마우스 버튼이 눌려 있는지 여부를 반환합니다.
         /// </summary>
         private static bool IsAnyMouseButtonPressed()
         {
@@ -157,7 +163,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 마우스 클릭(누름) 상태가 변경되었을 때 커서 크기를 갱신합니다(클릭 중 90%).
+        /// 직전 상태와 비교해 마우스 버튼 누름 상태가 변경되었으면 커서 비트맵(클릭 시 90% 축소 및 틴트)을 다시 렌더링합니다.
         /// </summary>
         private void SyncMousePressStateIfChanged()
         {
@@ -172,7 +178,7 @@ namespace TalesWeaver_Assistance
 
         #region [4. 커서 렌더링 및 설정 적용/로드]
         /// <summary>
-        /// UI에서 커서 크기 및 투명도 입력값을 검증하고 적용합니다.
+        /// UI에 입력된 커서 크기 및 불투명도 값을 검증하고 정규화한 뒤 커서 비트맵을 갱신합니다.
         /// </summary>
         private void ApplyCursorSettingsFromUi()
         {
@@ -201,7 +207,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// INI 키-값이 커서 설정 항목이면 파싱하여 반영합니다.
+        /// INI 설정 파일의 키-값 쌍이 커서 관련 항목이면 파싱하여 필드에 반영합니다.
         /// </summary>
         private bool TryLoadCursorSetting(string key, string value)
         {
@@ -229,7 +235,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 커서 관련 설정값의 유효 범위를 보정합니다.
+        /// 커서 크기, 불투명도 및 이미지 경로가 유효하지 않을 경우 기본값으로 보정합니다.
         /// </summary>
         private void NormalizeCursorSettings()
         {
@@ -237,12 +243,19 @@ namespace TalesWeaver_Assistance
             if (this.CursorOpacity == 0) this.CursorOpacity = byte.MaxValue;
             if (string.IsNullOrWhiteSpace(this.CursorImagePath)) this.CursorImagePath = PRESET_DEFAULT;
         }
+
+        /// <summary>
+        /// 문자열이 내장 커서 프리셋 식별자("Preset:...") 형식인지 여부를 판별합니다.
+        /// </summary>
         private static bool IsPresetIdentifier(string value)
         {
             return !string.IsNullOrWhiteSpace(value)
                 && value.Trim().StartsWith("Preset:", StringComparison.OrdinalIgnoreCase);
         }
 
+        /// <summary>
+        /// 프리셋 식별자 또는 레거시 리소스 경로(Resx\*.png)를 표준 프리셋 상수(PRESET_*)로 정규화합니다.
+        /// </summary>
         private static string NormalizePresetIdentifier(string value)
         {
             if (string.IsNullOrWhiteSpace(value))
@@ -271,7 +284,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 상대/절대 경로를 실행 파일 기준 전체 경로로 변환합니다.
+        /// 사용자 지정 이미지의 상대 또는 절대 경로를 실행 파일 기준 정규화된 전체 경로로 변환합니다.
         /// </summary>
         private static string ResolveCursorImageFullPath(string imagePath)
         {
@@ -289,6 +302,9 @@ namespace TalesWeaver_Assistance
             return Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, trimmed));
         }
 
+        /// <summary>
+        /// 두 커서 경로 또는 프리셋 식별자가 동일한 대상을 가리키는지 비교합니다.
+        /// </summary>
         private static bool IsSameImagePath(string left, string right)
         {
             if (string.IsNullOrWhiteSpace(left) || string.IsNullOrWhiteSpace(right))
@@ -326,7 +342,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 지정한 이미지 파일 경로에서 비트맵을 안전하게 읽어옵니다.
+        /// 파일 잠금 없이 디스크의 이미지 파일을 메모리 스트림으로 읽어 새 Bitmap 인스턴스로 반환합니다.
         /// </summary>
         private static bool TryLoadBitmapFromImagePath(string imagePath, out Bitmap loadedBitmap)
         {
@@ -339,7 +355,7 @@ namespace TalesWeaver_Assistance
                     return false;
                 }
 
-                // 파일 잠금을 피하기 위해 바이트 배열로 읽은 뒤 메모리 스트림에서 로드
+                // 원본 파일이 외부 프로그램에서 수정/삭제될 수 있도록 파일 핸들을 즉시 닫기 위해 바이트 배열로 로드
                 byte[] fileBytes = File.ReadAllBytes(fullPath);
                 using (MemoryStream ms = new MemoryStream(fileBytes))
                 using (Image rawImage = Image.FromStream(ms))
@@ -360,7 +376,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// Form1.resx에 등록된 프리셋 리소스 또는 지정된 파일 경로에서 원본 비트맵을 로드합니다.
+        /// Form1.resx 내장 프리셋 리소스 또는 외부 이미지 파일 경로에서 원본 커서 비트맵을 로드합니다.
         /// </summary>
         private bool TryLoadSourceCursorBitmap(string cursorSource, out Bitmap sourceBitmap)
         {
@@ -404,7 +420,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 클릭(누름) 상태일 때 커서 이미지 색상을 약간 강조/변형한 새 32bpp ARGB 비트맵을 반환합니다.
+        /// 마우스 버튼 클릭(누름) 시 시각적 피드백을 주기 위해 색조를 미세 강조한 32bpp ARGB 비트맵을 생성합니다.
         /// </summary>
         private static Bitmap CreatePressedTintedBitmap(Bitmap source)
         {
@@ -439,7 +455,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 현재 이미지 파일과 크기/투명도/클릭 상태(누름 시 90% 축소 및 색상 변화)를 바탕으로 커서 비트맵을 생성하여 오버레이 폼에 적용합니다.
+        /// 현재 커서 이미지·크기·불투명도·클릭 상태(누름 시 90% 축소 및 색조 변경)를 반영해 비트맵을 렌더링하고 오버레이 폼에 적용합니다.
         /// </summary>
         private void SetCursor()
         {
@@ -449,6 +465,7 @@ namespace TalesWeaver_Assistance
                     ? PRESET_DEFAULT
                     : this.CursorImagePath.Trim();
 
+                // 지정된 커서 소스 로드 실패 시 기본 프리셋(Default)으로 폴백
                 Bitmap sourceBitmap;
                 if (!this.TryLoadSourceCursorBitmap(targetSource, out sourceBitmap))
                 {
@@ -499,7 +516,7 @@ namespace TalesWeaver_Assistance
 
         #region [5. 커서 UI 이벤트 핸들러]
         /// <summary>
-        /// 커서 투명도 트랙바 스크롤 시 커서 불투명도를 실시간으로 변경합니다.
+        /// 커서 투명도 트랙바 스크롤 시 불투명도 값을 갱신하고 오버레이를 즉시 다시 그립니다.
         /// </summary>
         private void Mouse_Opacity_Scroll(object sender, EventArgs e)
         {
@@ -518,7 +535,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// "사용자 커서 (Custom)" 선택 여부에 따라 파일 선택 버튼의 활성화 상태를 동기화합니다.
+        /// 프리셋 콤보박스에서 "사용자 커서 (Custom)"가 선택된 경우에만 [파일 선택] 버튼을 활성화합니다.
         /// </summary>
         private void SyncBrowseCursorImageButtonState()
         {
@@ -535,7 +552,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 지정한 이미지 파일 경로의 유효성을 검사하고 현재 커서 이미지로 적용합니다.
+        /// 지정된 이미지 파일 경로가 유효한 비트맵인지 검증한 뒤 현재 커서 이미지로 적용합니다.
         /// </summary>
         private bool TryApplyCursorImagePath(string imagePath)
         {
@@ -560,7 +577,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 이미지 파일 찾아보기 버튼 클릭 시 파일 선택 대화상자를 엽니다.
+        /// [파일 선택] 버튼 클릭 시 사용자 지정 커서 이미지 파일을 선택하고 실행 폴더 하위 경로인 경우 상대 경로로 변환해 적용합니다.
         /// </summary>
         private void button_BrowseCursorImage_Click(object sender, EventArgs e)
         {
@@ -583,6 +600,7 @@ namespace TalesWeaver_Assistance
                             + Path.DirectorySeparatorChar;
                         string fullSelected = Path.GetFullPath(selectedPath);
 
+                        // 실행 디렉터리 내부 파일이면 배포·이동 호환성을 위해 상대 경로로 저장
                         if (fullSelected.StartsWith(fullBaseDir, StringComparison.OrdinalIgnoreCase))
                         {
                             selectedPath = fullSelected.Substring(fullBaseDir.Length);
@@ -599,7 +617,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 커서 프리셋 콤보박스 선택 변경 시 프리셋 파일 경로를 반영하고 파일 선택 버튼 상태를 제어합니다.
+        /// 커서 프리셋 콤보박스 선택 항목 변경 시 해당 프리셋 식별자를 반영하고 커서 오버레이를 갱신합니다.
         /// </summary>
         private void comboBox_CursorPreset_SelectedIndexChanged(object sender, EventArgs e)
         {
@@ -634,7 +652,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 현재 적용된 CursorImagePath 값에 맞춰 프리셋 콤보박스와 파일 선택 버튼 활성 상태를 동기화합니다.
+        /// 현재 적용된 CursorImagePath 값에 맞춰 프리셋 콤보박스 선택 항목과 [파일 선택] 버튼 활성화 상태를 동기화합니다.
         /// </summary>
         private void UpdatePresetSelection()
         {
@@ -661,6 +679,9 @@ namespace TalesWeaver_Assistance
             this.SyncBrowseCursorImageButtonState();
         }
 
+        /// <summary>
+        /// 커서 오버레이 활성/비활성 토글 버튼 클릭 시 사용 상태를 전환하고 UI 및 오버레이 표시를 즉시 반영합니다.
+        /// </summary>
         private void button_CursorOverlay_Enable_Click(object sender, EventArgs e)
         {
             try
