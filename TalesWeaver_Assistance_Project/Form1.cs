@@ -9,104 +9,133 @@ using System.Windows.Forms;
 
 namespace TalesWeaver_Assistance
 {
+    /// <summary>
+    /// 애플리케이션의 메인 설정 폼이자 커서·스킬 범위·편의 기능·퀵슬롯 모듈의 수명 주기, 포커스 감시 및 INI 설정 입출력을 총괄하는 부분 클래스입니다.
+    /// </summary>
     public partial class Form1 : Form
     {
         #region [1. 상수 및 P/Invoke 선언 (Constants & Native Imports)]
 
         #region [1-1. 앱 및 타겟 프로세스 상수]
-        /// <summary>기능 동작을 제한할 대상 클라이언트 프로세스 이름 (확장자 제외)</summary>
+        /// <summary>기능 동작을 제한할 대상 클라이언트 프로세스 이름(확장자 제외)</summary>
         private const string TARGET_PROCESS_NAME = "InphaseNXD";
-        /// <summary>포그라운드 프로세스 변경 감시 주기 (ms)</summary>
+        /// <summary>포그라운드 프로세스 변경 감시 주기(ms)</summary>
         private const int FOCUS_POLL_INTERVAL_MS = 100;
-        /// <summary>Space → Enter 치환 유지 시간 최대값 (ms)</summary>
+        /// <summary>Space → Enter 치환 유지 시간 최대값(ms)</summary>
         private const int MAX_SPACE_TO_ENTER_DURATION_MS = 2000;
         /// <summary>직선 범위 내 사거리 오버레이 기본값</summary>
         private const int DEFAULT_SKILL_ATTACK_RANGE = 30;
-        /// <summary>Windows 시작 프로그램 레지스트리 경로</summary>
+        /// <summary>Windows 시작 프로그램 등록용 레지스트리(HKCU) 경로</summary>
         private const string STARTUP_REGISTRY_KEY_PATH = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
-        /// <summary>Windows 시작 프로그램 레지스트리 등록 이름</summary>
+        /// <summary>Windows 시작 프로그램 레지스트리 값 이름</summary>
         private const string STARTUP_APP_NAME = "TalesWeaver_Assistance";
         #endregion
 
         #region [1-2. Win32 API 상수]
-        /// <summary>폼을 활성화하지 않고 표시하기 위한 ShowWindow 명령 상수</summary>
+        /// <summary>창을 활성화하지 않고 표시하기 위한 ShowWindow 명령 상수(SW_SHOWNOACTIVATE)</summary>
         private const int SW_SHOWNOACTIVATE = 4;
-        /// <summary>저수준 키보드 후크 ID</summary>
+        /// <summary>저수준 전역 키보드 후크 식별자(WH_KEYBOARD_LL)</summary>
         private const int WH_KEYBOARD_LL = 13;
-        /// <summary>일반 키 다운 윈도우 메시지</summary>
+        /// <summary>일반 키 다운 윈도우 메시지(WM_KEYDOWN)</summary>
         private const int WM_KEYDOWN = 0x0100;
-        /// <summary>시스템 키 다운 윈도우 메시지</summary>
+        /// <summary>시스템 키 다운(Alt 조합 등) 윈도우 메시지(WM_SYSKEYDOWN)</summary>
         private const int WM_SYSKEYDOWN = 0x0104;
-        /// <summary>Space 키 가상 키 코드</summary>
+        /// <summary>Space 키 가상 키 코드(VK_SPACE)</summary>
         private const int VK_SPACE = 0x20;
-        /// <summary>Enter 키 가상 키 코드</summary>
+        /// <summary>Enter 키 가상 키 코드(VK_RETURN)</summary>
         private const int VK_RETURN = 0x0D;
-        /// <summary>키 업(Key Up) 이벤트 플래그</summary>
+        /// <summary>키 업(Key Up) 이벤트 플래그(KEYEVENTF_KEYUP)</summary>
         private const uint KEYEVENTF_KEYUP = 0x0002;
         #endregion
 
         #region [1-3. 커서 프리셋 상수]
+        /// <summary>기본 커서 리소스 프리셋 식별자</summary>
         private const string PRESET_DEFAULT = "Preset:Default";
+        /// <summary>옐로 커서 리소스 프리셋 식별자</summary>
         private const string PRESET_YELLOW = "Preset:Yellow";
+        /// <summary>레드 커서 리소스 프리셋 식별자</summary>
         private const string PRESET_RED = "Preset:Red";
         #endregion
 
         #region [1-4. Win32 API 메서드 및 대리자]
-        /// <summary>저수준 키보드 후크 콜백 대리자</summary>
+        /// <summary>저수준 키보드 후크(WH_KEYBOARD_LL) 콜백 대리자</summary>
         private delegate IntPtr LowLevelKeyboardProc(int nCode, IntPtr wParam, IntPtr lParam);
         /// <summary>스레드 소속 최상위 창 열거 콜백 대리자</summary>
         private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
+        /// <summary>지정된 창의 표시 상태를 설정합니다.</summary>
         [DllImport("user32.dll")]
         private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
+        /// <summary>애플리케이션 정의 후크 프로시저를 후크 체인에 설치합니다.</summary>
         [DllImport("user32.dll", SetLastError = true)]
         private static extern IntPtr SetWindowsHookEx(int idHook, LowLevelKeyboardProc lpfn, IntPtr hMod, uint dwThreadId);
 
+        /// <summary>SetWindowsHookEx로 설치된 후크 프로시저를 제거합니다.</summary>
         [DllImport("user32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool UnhookWindowsHookEx(IntPtr hhk);
 
+        /// <summary>현재 후크 체인의 다음 후크 프로시저로 후크 정보를 전달합니다.</summary>
         [DllImport("user32.dll")]
         private static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
 
+        /// <summary>가상 키 입력 이벤트를 합성하여 시스템 입력 스트림에 전달합니다.</summary>
         [DllImport("user32.dll")]
         private static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
 
+        /// <summary>현재 사용자가 작업 중인 포그라운드 창의 핸들을 반환합니다.</summary>
         [DllImport("user32.dll")]
         private static extern IntPtr GetForegroundWindow();
 
+        /// <summary>지정된 창을 만든 스레드 ID와 선택적으로 프로세스 ID를 조회합니다.</summary>
         [DllImport("user32.dll")]
         private static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint lpdwProcessId);
 
+        /// <summary>지정된 스레드와 연결된 모든 최상위 창을 콜백으로 열거합니다.</summary>
         [DllImport("user32.dll")]
         private static extern bool EnumThreadWindows(uint dwThreadId, EnumWindowsProc lpEnumFunc, IntPtr lParam);
 
+        /// <summary>지정된 창의 표시 상태(가시성)를 확인합니다.</summary>
         [DllImport("user32.dll")]
         private static extern bool IsWindowVisible(IntPtr hWnd);
 
+        /// <summary>창 클라이언트 영역의 좌표(왼쪽 상단은 0,0)를 조회합니다.</summary>
         [DllImport("user32.dll")]
         private static extern bool GetClientRect(IntPtr hWnd, out RECT lpRect);
 
+        /// <summary>지정된 창 기준 클라이언트 좌표를 화면 좌표로 변환합니다.</summary>
         [DllImport("user32.dll")]
         private static extern bool ClientToScreen(IntPtr hWnd, ref Point lpPoint);
 
+        /// <summary>지정된 모듈의 핸들을 가져옵니다.</summary>
         [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
         private static extern IntPtr GetModuleHandle(string lpModuleName);
 
+        /// <summary>Win32 API 좌표 사각형을 나타내는 구조체입니다.</summary>
         [StructLayout(LayoutKind.Sequential)]
         private struct RECT
         {
+            /// <summary>사각형 왼쪽 X 좌표</summary>
             public int Left;
+            /// <summary>사각형 위쪽 Y 좌표</summary>
             public int Top;
+            /// <summary>사각형 오른쪽 X 좌표</summary>
             public int Right;
+            /// <summary>사각형 아래쪽 Y 좌표</summary>
             public int Bottom;
         }
+
+        /// <summary>창을 항상 위(TopMost) Z-순서 위치에 배치하기 위한 핸들 상수(HWND_TOPMOST)</summary>
         private static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
+        /// <summary>SetWindowPos에서 현재 크기를 유지하는 플래그(SWP_NOSIZE)</summary>
         private const uint SWP_NOSIZE = 0x0001;
+        /// <summary>SetWindowPos에서 현재 위치를 유지하는 플래그(SWP_NOMOVE)</summary>
         private const uint SWP_NOMOVE = 0x0002;
+        /// <summary>SetWindowPos에서 창을 활성화하지 않는 플래그(SWP_NOACTIVATE)</summary>
         private const uint SWP_NOACTIVATE = 0x0010;
 
+        /// <summary>창의 크기, 위치 및 Z-순서를 변경합니다.</summary>
         [DllImport("user32.dll", SetLastError = true)]
         [return: MarshalAs(UnmanagedType.Bool)]
         private static extern bool SetWindowPos(
@@ -117,6 +146,8 @@ namespace TalesWeaver_Assistance
             int cx,
             int cy,
             uint uFlags);
+
+        /// <summary>지정된 가상 키의 현재 눌림 상태 및 직전 호출 이후 눌림 여부를 조회합니다.</summary>
         [DllImport("user32.dll")]
         private static extern short GetAsyncKeyState(int vKey);
         #endregion
@@ -124,13 +155,13 @@ namespace TalesWeaver_Assistance
         #endregion
 
         #region [2. 공통 필드 및 상태 변수 (Common Fields & State)]
-        /// <summary>폼 초기 로드 완료 여부 플래그</summary>
+        /// <summary>폼 초기 로드 및 UI 동기화 완료 여부 플래그</summary>
         private bool mIsLoadForm;
-        /// <summary>TalesWeaver 실행(포커스) 중에만 기능을 활성화할지 여부</summary>
+        /// <summary>대상 게임(TalesWeaver)이 실행·포커스 중일 때만 기능을 활성화할지 여부(기본값: true)</summary>
         private bool _onlyWhenTalesWeaverRunning = true;
-        /// <summary>현재 기능 활성 상태(포커스 제한 반영 결과) 캐시</summary>
+        /// <summary>포커스 제한 옵션을 반영한 현재 기능 활성 상태 캐시</summary>
         private bool _isFeatureActiveCached;
-        /// <summary>포그라운드 창 활성 상태를 주기적으로 확인하는 타이머</summary>
+        /// <summary>대상 프로세스의 포그라운드 활성 상태 및 마우스 눌림 상태를 주기적으로 확인하는 타이머</summary>
         private Timer _focusCheckTimer;
         /// <summary>INI 설정 파일의 전체 경로</summary>
         private readonly string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TalesWeaver_Assistance_config.ini");
@@ -140,7 +171,7 @@ namespace TalesWeaver_Assistance
 
         #region [3. 생성자 및 폼 생명주기 (Constructor & Lifecycle)]
         /// <summary>
-        /// Form1의 새 인스턴스를 초기화하고 각 기능 모듈(커서/스킬/편의)을 초기화합니다.
+        /// <see cref="Form1"/>의 새 인스턴스를 초기화하고 커서·스킬·편의·퀵슬롯 모듈과 디자이너 컨트롤을 구성합니다.
         /// </summary>
         public Form1()
         {
@@ -155,8 +186,10 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 폼 로드 시 후크 및 타이머를 등록하고 INI 설정값을 불러와 각 모듈 UI와 오버레이를 초기화합니다.
+        /// 폼 로드 시 마우스/키보드 후크와 포커스 감시 타이머를 시작하고, INI 설정 및 각 모듈 UI·오버레이를 초기화합니다.
         /// </summary>
+        /// <param name="sender">이벤트를 발생시킨 폼 인스턴스입니다.</param>
+        /// <param name="e">이벤트 인자입니다.</param>
         private void Form1_Load(object sender, EventArgs e)
         {
             try
@@ -195,7 +228,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 메인 폼의 레이아웃 계산 및 컨트롤 배치를 즉시 동기화합니다.
+        /// 메인 폼의 보류된 레이아웃 계산과 컨트롤 배치를 즉시 갱신합니다.
         /// </summary>
         private void EnsureFormLayoutSynced()
         {
@@ -207,8 +240,10 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 폼이 화면에 처음 표시될 때 초기화 누락 여부를 재확인하고 포커스를 활성화합니다.
+        /// 폼이 화면에 처음 표시될 때 초기화 누락 여부를 재확인하고, 시작 시 트레이 최소화 옵션 또는 일반 활성화를 수행합니다.
         /// </summary>
+        /// <param name="sender">이벤트를 발생시킨 폼 인스턴스입니다.</param>
+        /// <param name="e">이벤트 인자입니다.</param>
         private void Form1_Shown(object sender, EventArgs e)
         {
             if (!this.mIsLoadForm)
@@ -225,6 +260,7 @@ namespace TalesWeaver_Assistance
 
             if (this._startMinimizedToTray)
             {
+                // 폼 표시 완료 직후 메시지 루프에서 트레이 최소화를 실행해 창 상태 전환 충돌을 방지
                 this.BeginInvoke(new Action(() =>
                 {
                     if (this.IsDisposed) return;
@@ -238,8 +274,10 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 폼 종료 시 타이머와 모든 후크를 해제하고 트레이 아이콘 및 각 모듈 리소스를 정리합니다.
+        /// 폼이 닫힐 때 트레이 아이콘을 숨기고 감시 타이머, 마우스/키보드 후크 및 각 기능 모듈 리소스를 해제합니다.
         /// </summary>
+        /// <param name="sender">이벤트를 발생시킨 폼 인스턴스입니다.</param>
+        /// <param name="e">폼 종료 이벤트 인자입니다.</param>
         private void Form1_FormClosing(object sender, FormClosingEventArgs e)
         {
             try
@@ -261,14 +299,16 @@ namespace TalesWeaver_Assistance
             }
             catch (Exception)
             {
+                // 종료 단계 예외는 앱 종료 흐름을 막지 않도록 무시
             }
         }
         #endregion
 
         #region [4. 대상 프로세스 포커스 감시 및 오버레이 제어 (Target Focus & Overlay Visibility)]
         /// <summary>
-        /// 현재 포그라운드 창이 대상 프로세스(InphaseNXD.exe)에 속하는지 확인합니다.
+        /// 현재 포그라운드 창이 대상 프로세스(<see cref="TARGET_PROCESS_NAME"/>.exe)에 속하는지 확인합니다.
         /// </summary>
+        /// <returns>대상 프로세스 창이 포그라운드 상태이면 <c>true</c>, 그렇지 않으면 <c>false</c>를 반환합니다.</returns>
         private bool IsTargetProcessFocused()
         {
             try
@@ -291,8 +331,9 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 대상 프로세스(InphaseNXD.exe)의 활성 창 핸들을 조회합니다.
+        /// 대상 프로세스(<see cref="TARGET_PROCESS_NAME"/>.exe)의 활성 창 또는 표시 중인 최상위 창 핸들을 조회합니다.
         /// </summary>
+        /// <returns>유효한 창 핸들을 찾으면 해당 <see cref="IntPtr"/>을 반환하고, 찾지 못하면 <see cref="IntPtr.Zero"/>를 반환합니다.</returns>
         private IntPtr GetTargetProcessWindowHandle()
         {
             try
@@ -360,8 +401,9 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 현재 "TalesWeaver 실행 중에만 활성화" 옵션과 포커스 상태를 기준으로 기능 동작이 허용되는지 반환합니다.
+        /// "TalesWeaver 실행 중에만 활성화" 옵션과 현재 포커스 상태를 기준으로 기능 동작 허용 여부를 반환합니다.
         /// </summary>
+        /// <returns>기능을 동작시킬 수 있으면 <c>true</c>, 제한 상태이면 <c>false</c>를 반환합니다.</returns>
         private bool IsFeatureActiveNow()
         {
             if (!this._onlyWhenTalesWeaverRunning)
@@ -373,7 +415,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// "TalesWeaver 실행 중에만 활성화" 버튼의 텍스트와 시각적 활성 상태를 동기화합니다.
+        /// "TalesWeaver 실행 중에만 활성화" 토글 버튼의 텍스트와 색상을 현재 상태에 맞게 동기화합니다.
         /// </summary>
         private void SyncOnlyWhenTalesWeaverRunningUi()
         {
@@ -395,7 +437,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 대상 프로세스의 포커스 상태를 주기적으로 감시하는 타이머를 시작합니다.
+        /// 대상 프로세스 포커스 상태를 주기적으로 감시하는 타이머를 시작합니다.
         /// </summary>
         private void StartFocusMonitor()
         {
@@ -410,7 +452,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 포커스 감시 타이머를 정지하고 해제합니다.
+        /// 포커스 감시 타이머를 중지하고 리소스를 해제합니다.
         /// </summary>
         private void StopFocusMonitor()
         {
@@ -423,8 +465,10 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 타이머 틱마다 대상 프로세스 포커스 상태와 마우스 클릭 상태를 확인하고 오버레이 표시를 갱신합니다.
+        /// 포커스 감시 타이머 틱마다 마우스 클릭 상태와 대상 프로세스 포커스에 따른 오버레이 표시를 갱신합니다.
         /// </summary>
+        /// <param name="sender">이벤트를 발생시킨 타이머입니다.</param>
+        /// <param name="e">이벤트 인자입니다.</param>
         private void FocusCheckTimer_Tick(object sender, EventArgs e)
         {
             this.SyncMousePressStateIfChanged();
@@ -432,8 +476,9 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 현재 기능 활성 상태에 따라 커서, 스킬 범위 및 현재시간 오버레이의 표시 여부를 동기화합니다.
+        /// 현재 기능 활성 상태에 따라 커서, 스킬 범위 및 현재시간 오버레이의 표시·숨김 상태를 동기화합니다.
         /// </summary>
+        /// <param name="forceRefresh">활성 상태 캐시가 동일하더라도 오버레이 표시 상태를 강제로 재적용할지 여부입니다.</param>
         private void UpdateOverlayVisibilityByFocus(bool forceRefresh)
         {
             bool isActive = this.IsFeatureActiveNow();
@@ -459,7 +504,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 커서 오버레이(mCursorForm)가 다른 오버레이 보다 항상 상단 Z-순서에 위치하도록 정렬합니다.
+        /// 커서 오버레이(<see cref="mCursorForm"/>)가 스킬 범위 및 현재시간 오버레이보다 항상 최상단 Z-순서에 놓이도록 정렬합니다.
         /// </summary>
         private void EnsureCursorOverlayAboveOverlay()
         {
@@ -511,8 +556,12 @@ namespace TalesWeaver_Assistance
 
         #region [5. 마우스 후크 이벤트 분배 (Mouse Hook Dispatch)]
         /// <summary>
-        /// 마우스 이동 이벤트 발생 시 커서(Form2)와 스킬 범위(Form3) 오버레이 좌표를 갱신합니다.
+        /// 전역 마우스 이동 이벤트 발생 시 활성 상태를 확인하고 커서 및 지정 범위 스킬 오버레이 좌표를 갱신합니다.
         /// </summary>
+        /// <param name="type">발생한 마우스 이벤트 종류입니다.</param>
+        /// <param name="x">화면 기준 마우스 X 좌표입니다.</param>
+        /// <param name="y">화면 기준 마우스 Y 좌표입니다.</param>
+        /// <returns>후크 체인의 다음 핸들러로 이벤트를 전달하려면 <c>true</c>를 반환합니다.</returns>
         private bool MouseHook_MouseMove(MouseEventType type, int x, int y)
         {
             try
@@ -536,7 +585,7 @@ namespace TalesWeaver_Assistance
 
         #region [6. 공통 설정 검증 및 INI 입출력 (Settings Apply & INI I/O)]
         /// <summary>
-        /// UI에 입력된 각 모듈의 설정값을 검증하고 즉시 반영합니다.
+        /// UI 컨트롤에 입력된 커서, 스킬 범위, 편의 기능 및 시작 옵션 설정값을 검증하고 즉시 반영합니다.
         /// </summary>
         private void SettingApply_Save()
         {
@@ -551,6 +600,13 @@ namespace TalesWeaver_Assistance
             {
             }
         }
+
+        /// <summary>
+        /// INI 키-값이 시작 시 트레이 최소화(<c>StartMinimizedToTray</c>) 항목이면 파싱해 반영합니다.
+        /// </summary>
+        /// <param name="key">INI 설정 키 이름입니다.</param>
+        /// <param name="value">INI 설정 값 문자열입니다.</param>
+        /// <returns>해당 키를 처리했으면 <c>true</c>, 아니면 <c>false</c>를 반환합니다.</returns>
         private bool TryLoadStartMinimizedSetting(string key, string value)
         {
             if (key == "StartMinimizedToTray" && bool.TryParse(value, out bool parsedStartMinimized))
@@ -562,7 +618,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// INI 설정 파일에서 저장된 값을 읽어 필드에 반영하고 유효 범위를 보정합니다.
+        /// INI 설정 파일에서 저장된 값을 읽어 각 기능 필드에 반영하고 유효 범위를 보정합니다.
         /// </summary>
         private void LoadSettings()
         {
@@ -607,7 +663,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 현재 설정값들을 INI 파일에 기록합니다.
+        /// 현재 각 기능 모듈의 설정값을 INI 설정 파일에 저장합니다.
         /// </summary>
         private void SaveSettings()
         {
@@ -664,8 +720,10 @@ namespace TalesWeaver_Assistance
 
         #region [7. 공통 UI 이벤트 핸들러 및 트레이 제어 (Common UI & Tray Handlers)]
         /// <summary>
-        /// 상단 "TalesWeaver 실행 중에만 활성화" 버튼 클릭 시 제한 모드를 토글합니다.
+        /// 상단 "TalesWeaver 실행 중에만 활성화" 버튼 클릭 시 포커스 제한 모드를 토글하고 오버레이 표시를 갱신합니다.
         /// </summary>
+        /// <param name="sender">이벤트를 발생시킨 버튼입니다.</param>
+        /// <param name="e">이벤트 인자입니다.</param>
         private void button_OnlyWhenTalesWeaverRunning_Click(object sender, EventArgs e)
         {
             try
@@ -687,7 +745,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 트레이 또는 숨김 상태의 메인 폼을 화면에 복원하고 최상위로 활성화합니다.
+        /// 시스템 트레이 또는 숨김 상태의 메인 폼을 화면에 복원하고 최상위로 활성화합니다.
         /// </summary>
         public void RestoreFromTray()
         {
@@ -714,8 +772,9 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 중복 실행 시 기존 인스턴스를 활성화하기 위한 사용자 정의 윈도우 메시지를 처리합니다.
+        /// 중복 실행된 인스턴스가 보낸 창 복원 윈도우 메시지(<see cref="Program.WM_SHOW_EXISTING_INSTANCE"/>)를 처리합니다.
         /// </summary>
+        /// <param name="m">처리할 윈도우 메시지입니다.</param>
         protected override void WndProc(ref Message m)
         {
             if (m.Msg == Program.WM_SHOW_EXISTING_INSTANCE)
@@ -727,8 +786,10 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 폼 크기 변경 시 최소화 상태이면 메인 폼을 숨겨 트레이로 보냅니다.
+        /// 폼 크기 변경 시 창이 최소화 상태가 되면 메인 폼을 숨겨 시스템 트레이로 보냅니다.
         /// </summary>
+        /// <param name="sender">이벤트를 발생시킨 폼 인스턴스입니다.</param>
+        /// <param name="e">이벤트 인자입니다.</param>
         private void Form1_Resize(object sender, EventArgs e)
         {
             if (this.WindowState == FormWindowState.Minimized)
@@ -738,7 +799,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 폼 레이아웃 동기화 완료 후 메인 폼을 숨겨 트레이로 최소화합니다.
+        /// 폼 레이아웃을 동기화한 뒤 최소화 상태로 전환하고 화면에서 숨겨 트레이로 최소화합니다.
         /// </summary>
         private void MinimizeToTray()
         {
@@ -752,8 +813,10 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// ESC 키 입력 시 메인 폼을 트레이로 숨깁니다.
+        /// Esc 키 입력 시 메인 폼을 시스템 트레이로 최소화합니다.
         /// </summary>
+        /// <param name="sender">이벤트를 발생시킨 폼 인스턴스입니다.</param>
+        /// <param name="e">키 이벤트 인자입니다.</param>
         private void Form1_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Escape)
@@ -765,16 +828,20 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 트레이 메뉴 [열기] 클릭 시 메인 폼을 복원합니다.
+        /// 트레이 컨텍스트 메뉴의 [열기] 항목 클릭 시 메인 폼을 화면에 복원합니다.
         /// </summary>
+        /// <param name="sender">이벤트를 발생시킨 메뉴 항목입니다.</param>
+        /// <param name="e">이벤트 인자입니다.</param>
         private void TrayMenu_Open_Click(object sender, EventArgs e)
         {
             this.RestoreFromTray();
         }
 
         /// <summary>
-        /// 트레이 메뉴 [종료] 클릭 시 애플리케이션을 종료합니다.
+        /// 트레이 컨텍스트 메뉴의 [종료] 항목 클릭 시 트레이 아이콘을 숨기고 애플리케이션을 종료합니다.
         /// </summary>
+        /// <param name="sender">이벤트를 발생시킨 메뉴 항목입니다.</param>
+        /// <param name="e">이벤트 인자입니다.</param>
         private void TrayMenu_Exit_Click(object sender, EventArgs e)
         {
             if (this.notifyIcon1 != null)
@@ -785,16 +852,20 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 트레이 아이콘 더블클릭 시 메인 폼을 복원합니다.
+        /// 시스템 트레이 아이콘 더블클릭 시 메인 폼을 복원합니다.
         /// </summary>
+        /// <param name="sender">이벤트를 발생시킨 트레이 아이콘입니다.</param>
+        /// <param name="e">마우스 이벤트 인자입니다.</param>
         private void NotifyIcon_DoubleClick(object sender, EventArgs e)
         {
             this.RestoreFromTray();
         }
 
         /// <summary>
-        /// 텍스트박스에서 Enter 키 입력 시 설정을 즉시 적용합니다.
+        /// 설정 입력 텍스트박스에서 Enter 키 입력 시 현재 설정값을 즉시 적용합니다.
         /// </summary>
+        /// <param name="sender">이벤트를 발생시킨 텍스트박스입니다.</param>
+        /// <param name="e">키 이벤트 인자입니다.</param>
         private void textBox_KeyDown(object sender, KeyEventArgs e)
         {
             if (e.KeyCode == Keys.Return)
@@ -804,8 +875,10 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// [설정값 저장] 버튼 클릭 시 설정을 적용하고 INI 파일에 저장합니다.
+        /// [설정값 저장] 버튼 클릭 시 설정을 적용하고 안내 메시지를 표시한 뒤 INI 파일에 저장합니다.
         /// </summary>
+        /// <param name="sender">이벤트를 발생시킨 버튼입니다.</param>
+        /// <param name="e">이벤트 인자입니다.</param>
         private void button_Apply_Click(object sender, EventArgs e)
         {
             try
@@ -820,10 +893,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 폼 로드 시 레지스트리 및 INI 상태를 읽어 하단 시작 옵션 체크박스 UI를 동기화합니다.
-        /// </summary>
-        /// <summary>
-        /// 폼 로드 시 레지스트리 및 INI 상태를 읽어 하단 시작 옵션 체크박스 UI를 동기화합니다.
+        /// 폼 로드 시 시작 프로그램 레지스트리 등록 여부와 INI의 트레이 최소화 옵션을 읽어 하단 체크박스 UI를 동기화합니다.
         /// </summary>
         private void InitStartupOptionsUiOnLoad()
         {
@@ -838,7 +908,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// '설정값 저장' 시점에 체크박스 상태를 기준으로 시작 프로그램 레지스트리 및 시작 시 트레이 최소화 설정을 적용합니다.
+        /// 설정 저장 시점에 하단 시작 옵션 체크박스 상태에 따라 시작 프로그램 레지스트리와 시작 시 트레이 최소화 필드를 반영합니다.
         /// </summary>
         private void ApplyStartupOptionsFromUi()
         {
@@ -863,8 +933,9 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 현재 실행 파일이 Windows 시작 프로그램 레지스트리에 등록되어 있는지 확인합니다.
+        /// 현재 실행 파일 경로가 Windows 시작 프로그램 레지스트리에 등록되어 있는지 확인합니다.
         /// </summary>
+        /// <returns>현재 실행 파일로 등록되어 있으면 <c>true</c>, 아니면 <c>false</c>를 반환합니다.</returns>
         private bool IsRegisteredInStartup()
         {
             try
@@ -886,8 +957,9 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// Windows 시작 프로그램 레지스트리에 현재 실행 파일을 등록하거나 해제합니다.
+        /// Windows 시작 프로그램 레지스트리에 현재 실행 파일을 등록하거나 기존 항목을 삭제합니다.
         /// </summary>
+        /// <param name="enable">시작 프로그램에 등록하려면 <c>true</c>, 해제하려면 <c>false</c>를 지정합니다.</param>
         private void SetRunAtStartup(bool enable)
         {
             using (RegistryKey key = Registry.CurrentUser.OpenSubKey(STARTUP_REGISTRY_KEY_PATH, true))
@@ -909,23 +981,29 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// '시작 프로그램 등록' 체크박스 상태 변경 이벤트(실제 반영은 '설정값 저장' 시 수행).
+        /// '시작 프로그램 등록' 체크박스 상태 변경 이벤트 핸들러입니다(실제 레지스트리 반영은 설정값 저장 시 수행).
         /// </summary>
+        /// <param name="sender">이벤트를 발생시킨 체크박스입니다.</param>
+        /// <param name="e">이벤트 인자입니다.</param>
         private void checkBox_RunAtStartup_CheckedChanged(object sender, EventArgs e)
         {
         }
 
         /// <summary>
-        /// '시작 시 트레이 최소화' 체크박스 상태 변경 이벤트(실제 반영 및 INI 저장은 '설정값 저장' 시 수행).
+        /// '시작 시 트레이 최소화' 체크박스 상태 변경 이벤트 핸들러입니다(실제 필드 반영 및 INI 저장은 설정값 저장 시 수행).
         /// </summary>
+        /// <param name="sender">이벤트를 발생시킨 체크박스입니다.</param>
+        /// <param name="e">이벤트 인자입니다.</param>
         private void checkBox_StartMinimized_CheckedChanged(object sender, EventArgs e)
         {
         }
         #endregion
 
         /// <summary>
-        /// 하단 GitHub 링크 클릭 시 기본 브라우저로 저장소 페이지를 엽니다.
+        /// 하단 GitHub 링크 클릭 시 기본 브라우저로 프로젝트 저장소 페이지를 엽니다.
         /// </summary>
+        /// <param name="sender">이벤트를 발생시킨 링크 라벨입니다.</param>
+        /// <param name="e">링크 클릭 이벤트 인자입니다.</param>
         private void linkLabel_GitHub_LinkClicked(object sender, LinkLabelLinkClickedEventArgs e)
         {
             try

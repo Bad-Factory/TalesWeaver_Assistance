@@ -8,52 +8,52 @@ namespace TalesWeaver_Assistance
     public partial class Form1
     {
         #region [1. 스킬 범위 오버레이 필드 및 상태 변수]
-        /// <summary>스킬 범위 오버레이를 표시하는 GDI 투명 폼</summary>
+        /// <summary>스킬 범위 오버레이를 화면 최상단에 투과 표시하는 GDI 레이어드 폼</summary>
         private GdiForm mSkillForm;
-        /// <summary>현재 렌더링 중인 스킬 범위 비트맵 캐시</summary>
+        /// <summary>현재 렌더링된 스킬 범위 도형 비트맵 캐시</summary>
         private static Bitmap mBitmap_Skill;
 
-        /// <summary>스킬 범위 오버레이 사용 여부 (기본값: false = 미사용)</summary>
+        /// <summary>스킬 범위 오버레이 활성화 여부 (초기화 시 true로 설정)</summary>
         private bool _skillOverlayEnabled = false;
         /// <summary>자기 중심 범위(마름모) 모드 선택 여부 (기본값: true)</summary>
         private bool SkillEnable_UserRange = true;
-        /// <summary>직선 범위(타원, 1.7배 보정) 모드 선택 여부</summary>
+        /// <summary>직선 범위(타원, 사거리 1.7배 보정 및 내부 사거리 원 표시) 모드 선택 여부</summary>
         private bool SkillEnable_StraightRange;
-        /// <summary>지정 범위(마우스 추적 타원) 모드 선택 여부</summary>
+        /// <summary>지정 범위(마우스 커서 추적 타원) 모드 선택 여부</summary>
         private bool SkillEnable_CustomRange;
-        /// <summary>사용자 지정 스킬 범위 색상 (null이면 모드별 기본색 사용)</summary>
+        /// <summary>사용자 지정 스킬 범위 색상 (null이면 모드별 기본색: Cyan/Orange/Red 사용)</summary>
         private Color? Skill_CustomColor = null;
-        /// <summary>직선 범위 내 사거리 외곽선 원 색상</summary>
+        /// <summary>직선 범위 모드 시 겹쳐 그리는 사거리 외곽선 원 색상 (기본값: White)</summary>
         private Color Skill_AttackRangeColor = Color.White;
-        /// <summary>범위 연마 효과(+20) 적용 여부</summary>
+        /// <summary>범위 연마 효과 적용 여부 (유효 범위 +20, 세로 +100px 보정)</summary>
         private bool Skill_RangeExtension;
-        /// <summary>불시엔 아이템 효과(+7) 적용 여부</summary>
+        /// <summary>불시엔 아이템 효과 적용 여부 (유효 범위 +7, 비직선 모드 시 세로 +100px 보정)</summary>
         private bool Skill_RangeExtensionItem;
-        /// <summary>사용자 입력 기준 스킬 사거리 값 (30 ~ 60)</summary>
+        /// <summary>사용자 입력 기준 스킬 범위 값 (유효 입력 범위: 30 ~ 60, 기본값: 44)</summary>
         private int Skill_Range;
-        /// <summary>직선 범위 내 겹치는 외곽선 원(사거리 오버레이) 값 (직선 범위 값 이하)</summary>
+        /// <summary>직선 범위 모드 내 사거리 외곽선 원의 기준 값 (0 ~ Skill_Range, 기본값: DEFAULT_SKILL_ATTACK_RANGE)</summary>
         private int Skill_AttackRange = DEFAULT_SKILL_ATTACK_RANGE;
-        /// <summary>계산된 스킬 범위 오버레이 가로 픽셀 크기</summary>
+        /// <summary>계산된 스킬 범위 오버레이 가로 픽셀 크기 (세로 크기의 2배)</summary>
         private int Skill_RangeWidth;
         /// <summary>계산된 스킬 범위 오버레이 세로 픽셀 크기</summary>
         private int Skill_RangeHeight;
-        /// <summary>스킬 범위 오버레이 불투명도 값 (0 ~ 255)</summary>
+        /// <summary>스킬 범위 오버레이 전체 불투명도 값 (초기값: 100, UI 트랙바 범위: 0 ~ 200)</summary>
         private byte Skill_RangeOpacity;
-        /// <summary>스킬 범위 세로 최소 픽셀 제한</summary>
+        /// <summary>스킬 범위 세로 픽셀 최소 제한값 (기본값: 300px)</summary>
         private int Skill_Range_Min;
-        /// <summary>스킬 범위 세로 최대 픽셀 제한</summary>
+        /// <summary>스킬 범위 세로 픽셀 최대 제한값 (기본값: 1280px)</summary>
         private int Skill_Range_Max;
-        /// <summary>INI 로드 시 SkillOverlay_Enable 키 존재 여부를 기록하는 내부 플래그</summary>
+        /// <summary>INI 로드 시 SkillOverlay_Enable 키가 명시적으로 존재했는지 기록하는 내부 플래그 (구버전 INI 하위 호환용)</summary>
         private bool _hasExplicitSkillOverlayEnableInIni;
-        /// <summary>스킬 범위 오버레이 토글 단축키 (기본값: Keys.None)</summary>
+        /// <summary>스킬 범위 오버레이 활성/비활성 토글 단축키 (기본값: Keys.None)</summary>
         private Keys _skillOverlayHotkey = Keys.None;
-        /// <summary>단축키 입력 대기 상태 여부</summary>
+        /// <summary>단축키 입력 박스에서 새 단축키 입력을 대기 중인지 여부</summary>
         private bool _isCapturingSkillOverlayHotkey = false;
         #endregion
 
         #region [2. 스킬 범위 모듈 초기화 및 해제]
         /// <summary>
-        /// 스킬 범위 오버레이 폼 및 기본 상태값을 초기화합니다(오버레이 미사용, 자기중심 기본 선택).
+        /// 스킬 범위 오버레이 폼 인스턴스와 기본 설정값(오버레이 활성, 자기 중심 모드, 범위 44, 불투명도 100 등)을 초기화합니다.
         /// </summary>
         private void InitializeSkillModule()
         {
@@ -77,8 +77,9 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 스킬 범위 오버레이가 사용 상태이고 최소 1개의 범위 모드가 선택되었는지 반환합니다.
+        /// 스킬 범위 오버레이가 활성화되어 있고, 세 가지 범위 모드 중 하나 이상이 선택된 상태인지 확인합니다.
         /// </summary>
+        /// <returns>오버레이를 화면에 렌더링할 수 있는 상태이면 <c>true</c>, 아니면 <c>false</c></returns>
         private bool IsAnySkillModeActive()
         {
             return this._skillOverlayEnabled
@@ -86,7 +87,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 스킬 범위 오버레이 사용/미사용 버튼의 텍스트와 색상을 현재 상태에 맞게 동기화합니다.
+        /// 스킬 범위 오버레이 활성/비활성 토글 버튼의 텍스트("활성"/"비활성")와 배경·전경 색상을 현재 상태에 맞게 동기화합니다.
         /// </summary>
         private void SyncSkillOverlayEnableUi()
         {
@@ -108,8 +109,11 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// Keys 조합(Shift, Ctrl, Alt + 주키)을 사람이 읽기 쉬운 문자열로 변환합니다.
+        /// <see cref="Keys"/> 플래그 조합(Ctrl, Alt, Shift + 주 키)을 UI 표시용 문자열(예: "Ctrl + Shift + F1")로 변환합니다.
+        /// 스킬 범위 오버레이 및 퀵슬롯 단축키 UI에서 공용으로 사용됩니다.
         /// </summary>
+        /// <param name="hotkey">변환할 단축키 조합</param>
+        /// <returns>지정된 키가 없으면 "단축키 입력", 있으면 조합 문자열</returns>
         private static string FormatHotkeyText(Keys hotkey)
         {
             if (hotkey == Keys.None) return "단축키 입력";
@@ -129,7 +133,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 현재 지정된 단축키를 단축키 입력 박스에 표시합니다.
+        /// 현재 단축키 설정값 및 키 입력 대기 상태에 따라 단축키 입력 박스의 텍스트와 강조 배경색을 갱신합니다.
         /// </summary>
         private void SyncSkillOverlayHotkeyUi()
         {
@@ -147,8 +151,9 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 현재 OS/WinForms 기준 눌려 있는 수식키(Ctrl, Alt, Shift) 플래그를 반환합니다.
+        /// 현재 WinForms 기준 눌려 있는 수식키(Ctrl, Alt, Shift) 플래그를 조합해 반환합니다.
         /// </summary>
+        /// <returns>눌려 있는 수식키 <see cref="Keys"/> 비트 플래그</returns>
         private static Keys GetCurrentModifierKeys()
         {
             Keys mods = Keys.None;
@@ -159,14 +164,17 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 주 키 코드와 현재 수식키 상태를 조합해 지정된 단축키와 일치하면 오버레이를 토글합니다.
-        /// 전역 키보드 훅(vkCode) 또는 KeyDown(e.KeyCode)에서 호출하세요.
+        /// 전역 저수준 키보드 후크에서 전달된 주 키 코드와 현재 수식키 상태를 조합하여
+        /// 등록된 스킬 범위 오버레이 단축키와 일치하면 오버레이 사용 상태를 토글합니다.
         /// </summary>
+        /// <param name="keyCode">감지된 가상 키 코드</param>
+        /// <returns>단축키가 일치하여 토글 동작을 수행했으면 <c>true</c>, 아니면 <c>false</c></returns>
         private bool TryToggleSkillOverlayByHotkey(Keys keyCode)
         {
             if (this._isCapturingSkillOverlayHotkey) return false;
             if (this._skillOverlayHotkey == Keys.None) return false;
 
+            // 단독 수식키 입력은 트리거 대상에서 제외
             Keys mainKey = keyCode & Keys.KeyCode;
             if (mainKey == Keys.None ||
                 mainKey == Keys.ShiftKey || mainKey == Keys.ControlKey || mainKey == Keys.Menu ||
@@ -182,6 +190,7 @@ namespace TalesWeaver_Assistance
 
             if (combinedPressed != this._skillOverlayHotkey) return false;
 
+            // 후크 스레드/UI 스레드 안전하게 클릭 핸들러 호출
             if (this.InvokeRequired)
             {
                 this.BeginInvoke(new Action(() => this.button_SkillOverlay_Enable_Click(this.button_SkillOverlay_Enable, EventArgs.Empty)));
@@ -195,7 +204,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// Form1_Load 시 스킬 범위 관련 UI 컨트롤 상태를 동기화합니다.
+        /// <c>Form1_Load</c> 시점에 로드된 설정값을 바탕으로 스킬 범위 그룹 내 모든 UI 컨트롤(토글, 라디오, 체크박스, 입력창, 트랙바, 색상, 단축키)을 초기화합니다.
         /// </summary>
         private void InitSkillUiOnLoad()
         {
@@ -219,7 +228,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// Form1_Shown 시 초기화 누락 시 스킬 범위 UI를 재동기화합니다.
+        /// <c>Form1_Shown</c> 시점에 초기 로드가 누락된 경우 주요 스킬 범위 UI 컨트롤 상태를 재동기화합니다.
         /// </summary>
         private void InitSkillUiOnShown()
         {
@@ -238,7 +247,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 스킬 범위 오버레이 폼 및 비트맵 리소스를 정리합니다.
+        /// 폼 종료 시 스킬 범위 오버레이 폼과 정적 비트맵 캐시 리소스를 숨기고 해제합니다.
         /// </summary>
         private void DisposeSkillModule()
         {
@@ -258,8 +267,11 @@ namespace TalesWeaver_Assistance
 
         #region [3. 스킬 범위 오버레이 위치 계산, 표시 및 추적]
         /// <summary>
-        /// 기준 사각형(TalesWeaver 클라이언트 영역 또는 주 디스플레이)의 중심 좌표를 반환합니다.
+        /// 스킬 범위 오버레이 배치의 기준이 되는 사각형 영역을 조회합니다.
+        /// 대상 게임 창(InphaseNXD)이 유효하면 해당 클라이언트 영역의 화면 좌표를, 그렇지 않으면 주 모니터 전체 영역을 반환합니다.
         /// </summary>
+        /// <param name="referenceRect">조회된 화면 기준 사각형</param>
+        /// <returns>게임 클라이언트 영역을 정상 조회했으면 <c>true</c>, 주 모니터로 대체되었으면 <c>false</c></returns>
         private bool TryGetSkillReferenceBounds(out Rectangle referenceRect)
         {
             IntPtr targetHwnd = this.GetTargetProcessWindowHandle();
@@ -283,7 +295,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 스킬 범위 오버레이를 숨깁니다.
+        /// 스킬 범위 오버레이 폼이 표시 중이면 화면에서 숨깁니다.
         /// </summary>
         private void HideSkillOverlay()
         {
@@ -294,7 +306,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 스킬 범위 오버레이가 사용 상태이고 모드가 선택된 경우 오버레이를 표시합니다.
+        /// 스킬 범위 오버레이가 활성화되어 있고 렌더링된 비트맵이 준비된 경우 오버레이를 화면에 표시합니다.
         /// </summary>
         private void ShowSkillOverlayIfEnabled()
         {
@@ -305,8 +317,10 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 지정 범위 모드 및 오버레이 사용 상태일 때 마우스 좌표를 따라 스킬 오버레이 위치를 갱신합니다.
+        /// 지정 범위 모드(<see cref="SkillEnable_CustomRange"/>) 활성 시 마우스 커서 좌표를 중심으로 오버레이 위치를 실시간 이동합니다.
         /// </summary>
+        /// <param name="x">마우스 커서의 화면 X 좌표</param>
+        /// <param name="y">마우스 커서의 화면 Y 좌표</param>
         private void UpdateCustomSkillPosition(int x, int y)
         {
             if (this._skillOverlayEnabled && this.SkillEnable_CustomRange && this.mSkillForm != null && Form1.mBitmap_Skill != null)
@@ -319,7 +333,8 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// TalesWeaver 창 크기(클라이언트 영역) 또는 커서 추적 기준에 맞춰 스킬 오버레이 좌표를 계산하고 비활성 상태로 표시합니다.
+        /// 현재 범위 모드에 따라 오버레이 좌표(자기중심·직선은 게임 화면 중앙에서 상단 30px 보정, 지정범위는 마우스 중심)를 계산하고,
+        /// 포커스를 빼앗지 않는 상태(<c>SW_SHOWNOACTIVATE</c>)로 비트맵과 위치를 반영한 뒤 커서 오버레이 아래 Z-순서로 정렬합니다.
         /// </summary>
         private void PositionAndShowSkillForm()
         {
@@ -328,10 +343,12 @@ namespace TalesWeaver_Assistance
             int width = Form1.mBitmap_Skill.Width;
             int height = Form1.mBitmap_Skill.Height;
 
+            // 캐릭터 중심 위치 보정을 위해 기준 영역 중앙에서 Y축으로 30px 위로 배치
             this.TryGetSkillReferenceBounds(out Rectangle refBounds);
             int left = refBounds.Left + (refBounds.Width - width) / 2;
             int top = refBounds.Top + (refBounds.Height - height) / 2 - 30;
 
+            // 지정 범위 모드일 경우 현재 마우스 커서 좌표를 중심으로 오버라이드
             if (this.SkillEnable_CustomRange)
             {
                 Point cursorPos = Control.MousePosition;
@@ -353,7 +370,7 @@ namespace TalesWeaver_Assistance
 
         #region [4. 스킬 범위 색상/컨트롤 동기화, 렌더링 및 설정 적용/로드]
         /// <summary>
-        /// 직선 범위 모드 활성화 여부에 따라 사거리 입력 및 사거리 원 색상 컨트롤의 사용 가능 상태를 동기화합니다.
+        /// 직선 범위 모드(<see cref="SkillEnable_StraightRange"/>) 선택 여부에 따라 사거리 입력창, 라벨, 사거리 원 색상 버튼의 활성 상태를 제어합니다.
         /// </summary>
         private void SyncAttackRangeControlState()
         {
@@ -373,8 +390,10 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 버튼 배경색 대비 가독성 높은 전경색(검정 또는 흰색)을 반환합니다.
+        /// 배경색의 인지 휘도(ITU-R BT.601 기준)를 계산하여 가독성이 높은 전경 텍스트 색상(검정 또는 흰색)을 반환합니다.
         /// </summary>
+        /// <param name="backgroundColor">버튼 등의 배경색</param>
+        /// <returns>밝은 배경이면 <see cref="Color.Black"/>, 어두운 배경이면 <see cref="Color.White"/></returns>
         private static Color GetContrastingForeColor(Color backgroundColor)
         {
             int brightness = (backgroundColor.R * 299 + backgroundColor.G * 587 + backgroundColor.B * 114) / 1000;
@@ -382,8 +401,10 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 현재 선택된 스킬 범위 색상을 반환합니다(사용자 지정 색상이 있으면 우선 적용).
+        /// 현재 적용할 스킬 범위 도형 색상을 반환합니다.
+        /// 사용자 지정 색상이 설정되어 있으면 우선 반환하며, 없으면 모드별 기본색(직선: 주황, 지정: 빨강, 자기중심: 시안)을 반환합니다.
         /// </summary>
+        /// <returns>렌더링에 사용할 <see cref="Color"/></returns>
         private Color GetActiveSkillRangeColor()
         {
             if (this.Skill_CustomColor.HasValue)
@@ -402,7 +423,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 스킬 범위 색상 버튼의 배경색과 전경색을 현재 적용된 색상에 맞춰 동기화합니다.
+        /// 스킬 범위 색상 선택 버튼의 배경색과 대비 전경색을 현재 활성 색상에 맞게 동기화합니다.
         /// </summary>
         private void SyncSkillColorButtonUi()
         {
@@ -415,7 +436,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 사거리 외곽선 원 색상 버튼의 배경색과 전경색을 현재 적용된 색상에 맞춰 동기화합니다.
+        /// 직선 모드 내 사거리 외곽선 원 색상 버튼의 배경색과 대비 전경색을 현재 설정 색상에 맞게 동기화합니다.
         /// </summary>
         private void SyncAttackRangeColorButtonUi()
         {
@@ -428,7 +449,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// UI에서 스킬 사거리 및 직선 사거리 오버레이 입력값을 검증하고 도형을 다시 그립니다.
+        /// UI 입력창의 스킬 범위값(30~60) 및 직선 사거리값(0~Skill_Range)의 유효성을 검증·보정한 뒤 스킬 범위 도형을 다시 렌더링합니다.
         /// </summary>
         private void ApplySkillSettingsFromUi()
         {
@@ -481,8 +502,11 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// INI 키-값이 스킬 범위 설정 항목이면 파싱하여 반영합니다.
+        /// INI 설정 파일의 단일 키-값 쌍이 스킬 범위 모듈 항목에 해당하면 파싱하여 필드에 반영합니다.
         /// </summary>
+        /// <param name="key">INI 설정 키 이름</param>
+        /// <param name="value">INI 설정 값 문자열</param>
+        /// <returns>해당 키를 처리했으면 <c>true</c>, 다른 모듈 키이면 <c>false</c></returns>
         private bool TryLoadSkillSetting(string key, string value)
         {
             if (key == "SkillOverlay_Enable" && bool.TryParse(value, out bool parsedOverlayEnable))
@@ -575,7 +599,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 스킬 범위 관련 설정값의 유효 범위를 보정하고 기본 치수를 계산합니다.
+        /// INI 로드 후 비정상 범위에 있는 스킬 범위 설정값을 안전한 기본값으로 보정하고 기본 가로·세로 픽셀 치수를 계산합니다.
         /// </summary>
         private void NormalizeSkillSettings()
         {
@@ -591,7 +615,8 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 스킬 범위 오버레이 사용 상태와 선택된 범위 모드·확장 옵션에 맞춰 도형 비트맵을 생성하고 오버레이 폼에 반영합니다.
+        /// 현재 스킬 범위 활성화 상태, 범위 모드(자기중심 마름모 / 직선·지정 타원), 확장 옵션(범위 연마/불시엔) 및 색상을 기반으로
+        /// 2:1 비율의 안티앨리어싱 도형 비트맵을 생성하고 오버레이 폼에 적용합니다.
         /// </summary>
         private void SetSkillShape()
         {
@@ -618,6 +643,7 @@ namespace TalesWeaver_Assistance
 
                 Color activeColor = this.GetActiveSkillRangeColor();
 
+                // 1. 모드 및 확장 옵션(범위 연마 +20, 불시엔 +7)에 따른 유효 사거리 계산
                 int effectiveRange = this.Skill_Range;
                 bool isExtChecked = (this.checkBox_Skill_RangeExtension != null && this.checkBox_Skill_RangeExtension.Checked);
                 bool isItemChecked = (this.checkBox_Skill_RangeExtensionItem != null && this.checkBox_Skill_RangeExtensionItem.Checked);
@@ -635,6 +661,7 @@ namespace TalesWeaver_Assistance
                     effectiveRange += 7;
                 }
 
+                // 2. 쿼터뷰(2:1) 투영 비율을 반영한 픽셀 크기 계산 및 최소/최대 범위 제한
                 int pixelHeight = effectiveRange * 10;
                 if (isExtChecked || (isItemChecked && !this.SkillEnable_StraightRange))
                 {
@@ -647,6 +674,7 @@ namespace TalesWeaver_Assistance
                 int shapeHeight = Math.Max(1, pixelHeight);
                 this.Skill_RangeWidth = shapeWidth;
 
+                // 3. 2px 외곽선 잘림 방지를 위해 상하좌우 2px씩 총 4px 여유를 둔 비트맵 생성 및 렌더링
                 Bitmap image = new Bitmap(shapeWidth + 4, shapeHeight + 4);
                 using (Graphics graphics = Graphics.FromImage(image))
                 {
@@ -657,6 +685,7 @@ namespace TalesWeaver_Assistance
                     {
                         if (this.SkillEnable_UserRange)
                         {
+                            // 자기 중심 범위: 상·우·하·좌 4개 꼭짓점으로 마름모 렌더링
                             PointF[] points = new PointF[]
                             {
                                 new PointF((float)shapeWidth / 2f + 2f, 2f),
@@ -669,11 +698,13 @@ namespace TalesWeaver_Assistance
                         }
                         else if (this.SkillEnable_StraightRange || this.SkillEnable_CustomRange)
                         {
+                            // 직선 범위 및 지정 범위: 2:1 비율 타원 렌더링
                             graphics.FillEllipse(solidBrush, 2f, 2f, (float)shapeWidth, (float)shapeHeight);
                             graphics.DrawEllipse(pen, 2f, 2f, (float)shapeWidth, (float)shapeHeight);
 
                             if (this.SkillEnable_StraightRange)
                             {
+                                // 직선 범위 전용: 내접하는 사거리 기준 외곽선 타원을 중앙 정렬하여 추가로 그림
                                 int clampedAttackRange = Math.Max(0, Math.Min(this.Skill_Range, this.Skill_AttackRange));
                                 int attackEffectiveRange = (int)(clampedAttackRange * 1.7);
                                 if (isExtChecked)
@@ -704,6 +735,7 @@ namespace TalesWeaver_Assistance
                     }
                 }
 
+                // 4. 비트맵 캐시 교체 후 현재 포커스 활성 조건에 따라 오버레이 표시 또는 숨김 처리
                 Bitmap previousSkillBitmap = Form1.mBitmap_Skill;
                 Form1.mBitmap_Skill = image;
 
@@ -729,7 +761,7 @@ namespace TalesWeaver_Assistance
 
         #region [5. 스킬 범위 UI 이벤트 핸들러]
         /// <summary>
-        /// 스킬 범위 오버레이의 사용/미사용 상태를 토글하고 버튼 UI와 오버레이 표시를 갱신합니다.
+        /// 스킬 범위 오버레이 활성/비활성 토글 버튼 클릭 시 상태를 반전하고 오버레이 표시 여부를 즉시 갱신합니다.
         /// </summary>
         private void button_SkillOverlay_Enable_Click(object sender, EventArgs e)
         {
@@ -752,7 +784,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 스킬 범위 오버레이 색상을 선택하고 버튼 및 도형을 갱신합니다.
+        /// 스킬 범위 색상 버튼 클릭 시 색상 선택 대화상자를 열어 사용자 지정 색상을 적용하고 도형을 다시 그립니다.
         /// </summary>
         private void button_Skill_RangeColor_Click(object sender, EventArgs e)
         {
@@ -778,7 +810,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 직선 범위 내 사거리 외곽선 원 색상을 선택하고 버튼 및 도형을 갱신합니다.
+        /// 사거리 원 색상 버튼 클릭 시 색상 선택 대화상자를 열어 직선 모드 내 사거리 외곽선 원 색상을 변경합니다.
         /// </summary>
         private void button_Skill_AttackRangeColor_Click(object sender, EventArgs e)
         {
@@ -804,7 +836,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 자기 중심 범위 라디오 버튼 선택 변경 시 모드를 전환하고 도형 크기를 갱신합니다.
+        /// '자기중심' 라디오 버튼 선택 시 다른 범위 모드를 해제하고 마름모 오버레이로 전환합니다.
         /// </summary>
         private void radioButton_SkillEnable_UserRange_CheckedChanged(object sender, EventArgs e)
         {
@@ -836,7 +868,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 직선 범위 라디오 버튼 선택 변경 시 모드를 전환하고 도형 크기를 갱신합니다.
+        /// '직선범위 (길이)' 라디오 버튼 선택 시 다른 범위 모드를 해제하고 사거리 원 관련 컨트롤을 활성화한 뒤 직선 오버레이로 전환합니다.
         /// </summary>
         private void radioButton_Skill_StraightRange_CheckedChanged(object sender, EventArgs e)
         {
@@ -868,7 +900,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 지정 범위 라디오 버튼 선택 변경 시 모드를 전환하고 도형 크기를 갱신합니다.
+        /// '지정범위' 라디오 버튼 선택 시 다른 범위 모드를 해제하고 마우스 커서를 추적하는 타원 오버레이로 전환합니다.
         /// </summary>
         private void radioButton_Skill_CustomRange_CheckedChanged(object sender, EventArgs e)
         {
@@ -900,7 +932,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 범위 연마(+20) 체크박스 상태 변경 시 옵션을 반영하고 도형을 다시 그립니다.
+        /// '범위 연마' 체크박스 변경 시 상태(+20 보정)를 반영하고 스킬 범위 도형을 다시 그립니다.
         /// </summary>
         private void checkBox_Skill_RangeExtension_CheckedChanged(object sender, EventArgs e)
         {
@@ -919,7 +951,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 불시엔(+7) 체크박스 상태 변경 시 옵션을 반영하고 도형을 다시 그립니다.
+        /// '불시엔' 체크박스 변경 시 상태(+7 보정)를 반영하고 스킬 범위 도형을 다시 그립니다.
         /// </summary>
         private void checkBox_Skill_RangeExtensionItem_CheckedChanged(object sender, EventArgs e)
         {
@@ -938,7 +970,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 스킬 범위 투명도 트랙바 스크롤 시 불투명도 값을 갱신하고 오버레이를 다시 그립니다.
+        /// 스킬 범위 투명도 트랙바 스크롤 시 불투명도 값(0~200)을 갱신하고 오버레이를 다시 렌더링합니다.
         /// </summary>
         private void Skill_RangeOpacity_Scroll(object sender, EventArgs e)
         {
@@ -957,7 +989,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 단축키 지정 박스 클릭 시 키 입력 대기 상태로 전환합니다.
+        /// 단축키 지정 텍스트박스 클릭 시 단축키 입력 대기 모드(<see cref="_isCapturingSkillOverlayHotkey"/>)로 전환합니다.
         /// </summary>
         private void textBox_SkillOverlay_Hotkey_Click(object sender, EventArgs e)
         {
@@ -967,7 +999,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 단축키 지정 박스에서 포커스가 벗어나면 입력 대기 상태를 해제하고 UI를 원복합니다.
+        /// 단축키 지정 텍스트박스에서 포커스가 이탈하면 입력 대기 상태를 취소하고 기존 단축키 표시로 복구합니다.
         /// </summary>
         private void textBox_SkillOverlay_Hotkey_Leave(object sender, EventArgs e)
         {
@@ -978,7 +1010,8 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 단축키 지정 박스에 포커스가 있을 때 입력된 키를 단축키로 등록하거나 해제합니다.
+        /// 단축키 입력 대기 상태에서 키 입력을 감지하여 단축키를 등록하거나(수식키 조합 지원),
+        /// 단독 Esc/BackSpace/Delete 입력 시 등록된 단축키를 해제합니다.
         /// </summary>
         private void textBox_SkillOverlay_Hotkey_KeyDown(object sender, KeyEventArgs e)
         {
