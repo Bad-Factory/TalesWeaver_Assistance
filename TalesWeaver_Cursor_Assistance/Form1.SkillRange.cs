@@ -58,7 +58,7 @@ namespace TalesWeaver_Cursor_Assistance
         private void InitializeSkillModule()
         {
             this.mSkillForm = new GdiForm();
-            this._skillOverlayEnabled = false;
+            this._skillOverlayEnabled = true;
             this._hasExplicitSkillOverlayEnableInIni = false;
             this._skillOverlayHotkey = Keys.None;
             this._isCapturingSkillOverlayHotkey = false;

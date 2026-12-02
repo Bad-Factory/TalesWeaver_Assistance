@@ -35,7 +35,7 @@
 
             this.button_OnlyWhenTalesWeaverRunning = new global::System.Windows.Forms.Button();
 
-            this.groupBox_MouseHighlight = new global::System.Windows.Forms.GroupBox();
+            this.groupBox_cursor = new global::System.Windows.Forms.GroupBox();
             this.label1 = new global::System.Windows.Forms.Label();
             this.textBox_Mouse_Size = new global::System.Windows.Forms.TextBox();
             this.label2 = new global::System.Windows.Forms.Label();
@@ -45,8 +45,7 @@
             this.toolTip1 = new global::System.Windows.Forms.ToolTip();
 
             this.groupBox_CustomCursor = new global::System.Windows.Forms.GroupBox();
-            this.label_CursorDesc = new global::System.Windows.Forms.Label();
-            global::System.Windows.Forms.Label label = new global::System.Windows.Forms.Label();
+            this.button_CursorOverlay_Enable = new global::System.Windows.Forms.Button();
             this.comboBox_CursorPreset = new global::System.Windows.Forms.ComboBox();
             this.button_BrowseCursorImage = new global::System.Windows.Forms.Button();
 
@@ -70,7 +69,6 @@
             this.Skill_Range_Opacity = new System.Windows.Forms.TrackBar();
             ((System.ComponentModel.ISupportInitialize)(this.Skill_Range_Opacity)).BeginInit();
 
-            this.button_Apply = new global::System.Windows.Forms.Button();
             this.notifyIcon1 = new global::System.Windows.Forms.NotifyIcon();
             this.contextMenuStrip1 = new global::System.Windows.Forms.ContextMenuStrip();
             this.toolStripMenuItemOpen = new global::System.Windows.Forms.ToolStripMenuItem();
@@ -80,11 +78,18 @@
             this.checkBox_SpaceToEnter_Enable = new global::System.Windows.Forms.CheckBox();
             this.textBox_SpaceToEnter_Duration = new global::System.Windows.Forms.TextBox();
             this.label_SpaceToEnter_Duration = new global::System.Windows.Forms.Label();
-            this.panel_ConvenienceSeparator = new global::System.Windows.Forms.Panel();
+            this.panel_ConvenienceSeparator1 = new global::System.Windows.Forms.Panel();
             this.checkBox_ClockOverlay_Enable = new global::System.Windows.Forms.CheckBox();
             this.trackBar_ClockOverlay_Opacity = new global::System.Windows.Forms.TrackBar();
             ((System.ComponentModel.ISupportInitialize)(this.trackBar_ClockOverlay_Opacity)).BeginInit();
             this.label_ClockOverlay_Opacity = new global::System.Windows.Forms.Label();
+
+            this.groupBox_QuickSlot = new global::System.Windows.Forms.GroupBox();
+            this.button_QuickSlot_Enable = new global::System.Windows.Forms.Button();
+            this.textBox_QuickSlot_Hotkey = new global::System.Windows.Forms.TextBox();
+            this.buttons_QuickSlot_FKeys = new global::System.Windows.Forms.Button[12];
+            this.textBox_QuickSlot_Delay = new global::System.Windows.Forms.TextBox();
+            this.label_QuickSlot_Delay = new global::System.Windows.Forms.Label();
 
             this.linkLabel_GitHub = new global::System.Windows.Forms.LinkLabel();
             this.checkBox_RunAtStartup = new global::System.Windows.Forms.CheckBox();
@@ -93,11 +98,11 @@
             #endregion
 
             #region [2-2. 레이아웃 일괄 업데이트 일시 정지 (SuspendLayout)]
-            this.groupBox_MouseHighlight.SuspendLayout();
             this.groupBox_CustomCursor.SuspendLayout();
             this.groupBox_Skill.SuspendLayout();
             this.contextMenuStrip1.SuspendLayout();
             this.groupBox_Convenience.SuspendLayout();
+            this.groupBox_QuickSlot.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.Mouse_Opacity)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.Skill_Range_Opacity)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.trackBar_ClockOverlay_Opacity)).BeginInit();
@@ -108,7 +113,7 @@
             this.button_OnlyWhenTalesWeaverRunning.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Bold, global::System.Drawing.GraphicsUnit.Point, 0);
             this.button_OnlyWhenTalesWeaverRunning.Location = new global::System.Drawing.Point(15, 10);
             this.button_OnlyWhenTalesWeaverRunning.Name = "button_OnlyWhenTalesWeaverRunning";
-            this.button_OnlyWhenTalesWeaverRunning.Size = new global::System.Drawing.Size(1020, 30);
+            this.button_OnlyWhenTalesWeaverRunning.Size = new global::System.Drawing.Size(670, 30);
             this.button_OnlyWhenTalesWeaverRunning.TabIndex = 0;
             this.button_OnlyWhenTalesWeaverRunning.Text = "TalesWeaver 실행 중에만 활성화: ON";
             this.button_OnlyWhenTalesWeaverRunning.UseCompatibleTextRendering = true;
@@ -116,26 +121,33 @@
             this.button_OnlyWhenTalesWeaverRunning.Click += new System.EventHandler(this.button_OnlyWhenTalesWeaverRunning_Click);
             #endregion
 
-            #region [2-4. 커서 선택 그룹 UI 배치 및 속성 설정]
-            this.groupBox_CustomCursor.Controls.Add(this.label_CursorDesc);
+            #region [2-4. 커서 그룹 UI 배치 및 속성 설정 (중단 우상)]
+            this.groupBox_CustomCursor.Controls.Add(this.button_CursorOverlay_Enable);
             this.groupBox_CustomCursor.Controls.Add(this.comboBox_CursorPreset);
             this.groupBox_CustomCursor.Controls.Add(this.button_BrowseCursorImage);
+            this.groupBox_CustomCursor.Controls.Add(this.textBox_Mouse_Size);
+            this.groupBox_CustomCursor.Controls.Add(this.label1);
+            this.groupBox_CustomCursor.Controls.Add(this.Mouse_Opacity);
+            this.groupBox_CustomCursor.Controls.Add(this.label2);
+
             this.groupBox_CustomCursor.Font = new global::System.Drawing.Font("Segoe UI", 11f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.groupBox_CustomCursor.Location = new global::System.Drawing.Point(15, 50);
+            this.groupBox_CustomCursor.Location = new global::System.Drawing.Point(355, 50);
             this.groupBox_CustomCursor.Name = "groupBox_CustomCursor";
-            this.groupBox_CustomCursor.Size = new global::System.Drawing.Size(330, 92);
+            this.groupBox_CustomCursor.Size = new global::System.Drawing.Size(330, 234);
             this.groupBox_CustomCursor.TabIndex = 1;
             this.groupBox_CustomCursor.TabStop = false;
-            this.groupBox_CustomCursor.Text = "커서 선택";
+            this.groupBox_CustomCursor.Text = "커서";
             this.groupBox_CustomCursor.UseCompatibleTextRendering = true;
 
-            this.label_CursorDesc.AutoSize = true;
-            this.label_CursorDesc.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.label_CursorDesc.Location = new global::System.Drawing.Point(15, 25);
-            this.label_CursorDesc.Name = "label_CursorDesc";
-            this.label_CursorDesc.Size = new global::System.Drawing.Size(260, 20);
-            this.label_CursorDesc.TabIndex = 0;
-            this.label_CursorDesc.Text = "커서 프리셋 선택 또는 이미지 파일 지정:";
+            this.button_CursorOverlay_Enable.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Bold, global::System.Drawing.GraphicsUnit.Point, 0);
+            this.button_CursorOverlay_Enable.Location = new global::System.Drawing.Point(15, 27);
+            this.button_CursorOverlay_Enable.Name = "button_CursorOverlay_Enable";
+            this.button_CursorOverlay_Enable.Size = new global::System.Drawing.Size(300, 30);
+            this.button_CursorOverlay_Enable.TabIndex = 0;
+            this.button_CursorOverlay_Enable.Text = "활성";
+            this.button_CursorOverlay_Enable.UseCompatibleTextRendering = true;
+            this.button_CursorOverlay_Enable.UseVisualStyleBackColor = false;
+            this.button_CursorOverlay_Enable.Click += new System.EventHandler(this.button_CursorOverlay_Enable_Click);
 
             this.comboBox_CursorPreset.DropDownStyle = global::System.Windows.Forms.ComboBoxStyle.DropDownList;
             this.comboBox_CursorPreset.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
@@ -143,74 +155,136 @@
             {
                 "기본 커서 (Default)",
                 "옐로 커서 (Yellow)",
-                "레드 커서 (Red)"
+                "레드 커서 (Red)",
+                "사용자 커서 (Custom)"
             });
-            this.comboBox_CursorPreset.Location = new global::System.Drawing.Point(15, 50);
+            this.comboBox_CursorPreset.Location = new global::System.Drawing.Point(15, 76);
             this.comboBox_CursorPreset.Name = "comboBox_CursorPreset";
             this.comboBox_CursorPreset.Size = new global::System.Drawing.Size(212, 25);
-            this.comboBox_CursorPreset.TabIndex = 1;
+            this.comboBox_CursorPreset.TabIndex = 2;
             this.comboBox_CursorPreset.SelectedIndexChanged += new System.EventHandler(this.comboBox_CursorPreset_SelectedIndexChanged);
 
+            this.button_BrowseCursorImage.Enabled = false;
             this.button_BrowseCursorImage.Font = new global::System.Drawing.Font("Segoe UI", 8.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.button_BrowseCursorImage.Location = new global::System.Drawing.Point(233, 50);
+            this.button_BrowseCursorImage.Location = new global::System.Drawing.Point(233, 76);
             this.button_BrowseCursorImage.Name = "button_BrowseCursorImage";
             this.button_BrowseCursorImage.Size = new global::System.Drawing.Size(82, 25);
-            this.button_BrowseCursorImage.TabIndex = 2;
+            this.button_BrowseCursorImage.TabIndex = 3;
             this.button_BrowseCursorImage.Text = "파일 선택";
             this.button_BrowseCursorImage.UseVisualStyleBackColor = true;
             this.button_BrowseCursorImage.Click += new System.EventHandler(this.button_BrowseCursorImage_Click);
-            #endregion
-
-            #region [2-5. 커서 설정 그룹 UI 배치 및 속성 설정]
-            this.groupBox_MouseHighlight.Controls.Add(this.label1);
-            this.groupBox_MouseHighlight.Controls.Add(this.textBox_Mouse_Size);
-            this.groupBox_MouseHighlight.Controls.Add(this.label2);
-            this.groupBox_MouseHighlight.Controls.Add(this.Mouse_Opacity);
-            this.groupBox_MouseHighlight.Font = new global::System.Drawing.Font("Segoe UI", 11f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.groupBox_MouseHighlight.Location = new global::System.Drawing.Point(15, 152);
-            this.groupBox_MouseHighlight.Name = "groupBox_MouseHighlight";
-            this.groupBox_MouseHighlight.Size = new global::System.Drawing.Size(330, 115);
-            this.groupBox_MouseHighlight.TabIndex = 2;
-            this.groupBox_MouseHighlight.TabStop = false;
-            this.groupBox_MouseHighlight.Text = "커서 설정";
-            this.groupBox_MouseHighlight.UseCompatibleTextRendering = true;
 
             this.textBox_Mouse_Size.Font = new global::System.Drawing.Font("Segoe UI", 11f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
             this.textBox_Mouse_Size.ImeMode = global::System.Windows.Forms.ImeMode.Disable;
-            this.textBox_Mouse_Size.Location = new global::System.Drawing.Point(15, 32);
+            this.textBox_Mouse_Size.Location = new global::System.Drawing.Point(15, 124);
             this.textBox_Mouse_Size.MaxLength = 3;
             this.textBox_Mouse_Size.Name = "textBox_Mouse_Size";
             this.textBox_Mouse_Size.Size = new global::System.Drawing.Size(130, 27);
-            this.textBox_Mouse_Size.TabIndex = 0;
+            this.textBox_Mouse_Size.TabIndex = 4;
             this.textBox_Mouse_Size.KeyDown += new global::System.Windows.Forms.KeyEventHandler(this.textBox_KeyDown);
 
             this.label1.AutoSize = true;
             this.label1.Font = new global::System.Drawing.Font("Segoe UI", 10f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.label1.Location = new global::System.Drawing.Point(155, 34);
+            this.label1.Location = new global::System.Drawing.Point(155, 128);
             this.label1.Name = "label1";
             this.label1.Size = new global::System.Drawing.Size(150, 25);
-            this.label1.TabIndex = 3;
-            this.label1.Text = "커서 크기 (기본 40)";
+            this.label1.TabIndex = 5;
+            this.label1.Text = "커서 크기 (px)";
             this.label1.UseCompatibleTextRendering = true;
 
-            this.Mouse_Opacity.Location = new global::System.Drawing.Point(15, 68);
+            this.Mouse_Opacity.Location = new global::System.Drawing.Point(15, 174);
             this.Mouse_Opacity.Name = "Mouse_Opacity";
             this.Mouse_Opacity.Size = new global::System.Drawing.Size(130, 45);
+            this.Mouse_Opacity.TabIndex = 6;
             this.Mouse_Opacity.Maximum = 255;
             this.Mouse_Opacity.TickFrequency = 51;
             this.Mouse_Opacity.Scroll += new System.EventHandler(this.Mouse_Opacity_Scroll);
 
             this.label2.AutoSize = true;
             this.label2.Font = new global::System.Drawing.Font("Segoe UI", 10f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.label2.Location = new global::System.Drawing.Point(155, 74);
+            this.label2.Location = new global::System.Drawing.Point(155, 187);
             this.label2.Name = "label2";
             this.label2.Size = new global::System.Drawing.Size(150, 25);
-            this.label2.TabIndex = 4;
+            this.label2.TabIndex = 7;
             this.label2.Text = "커서 투명도";
             this.label2.UseCompatibleTextRendering = true;
             #endregion
 
-            #region [2-6. 스킬 범위 오버레이 그룹 UI 배치 및 속성 설정]
+            #region [2-5. 퀵슬롯 빠른 사용 그룹 UI 배치 및 속성 설정 (중단 우중)]
+            this.groupBox_QuickSlot.Controls.Add(this.button_QuickSlot_Enable);
+            this.groupBox_QuickSlot.Controls.Add(this.textBox_QuickSlot_Hotkey);
+            this.groupBox_QuickSlot.Controls.Add(this.textBox_QuickSlot_Delay);
+            this.groupBox_QuickSlot.Controls.Add(this.label_QuickSlot_Delay);
+
+            this.groupBox_QuickSlot.Font = new global::System.Drawing.Font("Segoe UI", 11f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
+            this.groupBox_QuickSlot.Location = new global::System.Drawing.Point(355, 292);
+            this.groupBox_QuickSlot.Name = "groupBox_QuickSlot";
+            this.groupBox_QuickSlot.Size = new global::System.Drawing.Size(330, 224);
+            this.groupBox_QuickSlot.TabIndex = 2;
+            this.groupBox_QuickSlot.TabStop = false;
+            this.groupBox_QuickSlot.Text = "퀵슬롯 빠른 사용";
+            this.groupBox_QuickSlot.UseCompatibleTextRendering = true;
+
+            this.button_QuickSlot_Enable.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Bold, global::System.Drawing.GraphicsUnit.Point, 0);
+            this.button_QuickSlot_Enable.Location = new global::System.Drawing.Point(15, 28);
+            this.button_QuickSlot_Enable.Name = "button_QuickSlot_Enable";
+            this.button_QuickSlot_Enable.Size = new global::System.Drawing.Size(148, 28);
+            this.button_QuickSlot_Enable.TabIndex = 0;
+            this.button_QuickSlot_Enable.Text = "비활성";
+            this.button_QuickSlot_Enable.UseCompatibleTextRendering = true;
+            this.button_QuickSlot_Enable.UseVisualStyleBackColor = false;
+            this.button_QuickSlot_Enable.Click += new System.EventHandler(this.button_QuickSlot_Enable_Click);
+
+            this.textBox_QuickSlot_Hotkey.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Bold, global::System.Drawing.GraphicsUnit.Point, 0);
+            this.textBox_QuickSlot_Hotkey.Location = new global::System.Drawing.Point(169, 28);
+            this.textBox_QuickSlot_Hotkey.Name = "textBox_QuickSlot_Hotkey";
+            this.textBox_QuickSlot_Hotkey.ReadOnly = true;
+            this.textBox_QuickSlot_Hotkey.Size = new global::System.Drawing.Size(146, 28);
+            this.textBox_QuickSlot_Hotkey.TabIndex = 1;
+            this.textBox_QuickSlot_Hotkey.Text = "단축키 입력";
+            this.textBox_QuickSlot_Hotkey.TextAlign = global::System.Windows.Forms.HorizontalAlignment.Center;
+            this.textBox_QuickSlot_Hotkey.Click += new System.EventHandler(this.textBox_QuickSlot_Hotkey_Click);
+            this.textBox_QuickSlot_Hotkey.KeyDown += new global::System.Windows.Forms.KeyEventHandler(this.textBox_QuickSlot_Hotkey_KeyDown);
+            this.textBox_QuickSlot_Hotkey.Leave += new System.EventHandler(this.textBox_QuickSlot_Hotkey_Leave);
+
+            for (int i = 0; i < 12; i++)
+            {
+                int row = i / 6;
+                int col = i % 6;
+                global::System.Windows.Forms.Button btn = new global::System.Windows.Forms.Button();
+                btn.Font = new global::System.Drawing.Font("Segoe UI", 7.5f, global::System.Drawing.FontStyle.Bold, global::System.Drawing.GraphicsUnit.Point, 0);
+                btn.Location = new global::System.Drawing.Point(15 + col * 50, 72 + row * 41);
+                btn.Name = $"button_QuickSlot_F{i + 1}";
+                btn.Size = new global::System.Drawing.Size(46, 30);
+                btn.TabIndex = 2 + i;
+                btn.Tag = i;
+                btn.Text = $"F{i + 1}";
+                btn.UseVisualStyleBackColor = false;
+                btn.Click += new System.EventHandler(this.button_QuickSlot_FKey_Click);
+                this.buttons_QuickSlot_FKeys[i] = btn;
+                this.groupBox_QuickSlot.Controls.Add(btn);
+            }
+
+            this.textBox_QuickSlot_Delay.Font = new global::System.Drawing.Font("Segoe UI", 10.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
+            this.textBox_QuickSlot_Delay.ImeMode = global::System.Windows.Forms.ImeMode.Disable;
+            this.textBox_QuickSlot_Delay.Location = new global::System.Drawing.Point(15, 166);
+            this.textBox_QuickSlot_Delay.MaxLength = 4;
+            this.textBox_QuickSlot_Delay.Name = "textBox_QuickSlot_Delay";
+            this.textBox_QuickSlot_Delay.Size = new global::System.Drawing.Size(130, 26);
+            this.textBox_QuickSlot_Delay.TabIndex = 14;
+            this.textBox_QuickSlot_Delay.Text = "100";
+            this.textBox_QuickSlot_Delay.KeyDown += new global::System.Windows.Forms.KeyEventHandler(this.textBox_KeyDown);
+
+            this.label_QuickSlot_Delay.AutoSize = true;
+            this.label_QuickSlot_Delay.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
+            this.label_QuickSlot_Delay.Location = new global::System.Drawing.Point(155, 170);
+            this.label_QuickSlot_Delay.Name = "label_QuickSlot_Delay";
+            this.label_QuickSlot_Delay.Size = new global::System.Drawing.Size(140, 20);
+            this.label_QuickSlot_Delay.TabIndex = 15;
+            this.label_QuickSlot_Delay.Text = "입력 지연 (ms)";
+            #endregion
+
+            #region [2-6. 스킬 범위 오버레이 그룹 UI 배치 및 속성 설정 (중단 좌상)]
             this.groupBox_Skill.Controls.Add(this.button_SkillOverlay_Enable);
             this.groupBox_Skill.Controls.Add(this.textBox_SkillOverlay_Hotkey);
             this.groupBox_Skill.Controls.Add(this.radioButton_Skill_UserRange);
@@ -227,8 +301,9 @@
             this.groupBox_Skill.Controls.Add(this.button_Skill_AttackRangeColor);
             this.groupBox_Skill.Controls.Add(this.label_Skill_RangeOpacity);
             this.groupBox_Skill.Controls.Add(this.Skill_Range_Opacity);
+
             this.groupBox_Skill.Font = new global::System.Drawing.Font("Segoe UI", 11f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.groupBox_Skill.Location = new global::System.Drawing.Point(360, 50);
+            this.groupBox_Skill.Location = new global::System.Drawing.Point(15, 50);
             this.groupBox_Skill.Name = "groupBox_Skill";
             this.groupBox_Skill.Size = new global::System.Drawing.Size(330, 278);
             this.groupBox_Skill.TabIndex = 3;
@@ -237,7 +312,7 @@
             this.groupBox_Skill.UseCompatibleTextRendering = true;
 
             this.button_SkillOverlay_Enable.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Bold, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.button_SkillOverlay_Enable.Location = new global::System.Drawing.Point(15, 22);
+            this.button_SkillOverlay_Enable.Location = new global::System.Drawing.Point(15, 27);
             this.button_SkillOverlay_Enable.Name = "button_SkillOverlay_Enable";
             this.button_SkillOverlay_Enable.Size = new global::System.Drawing.Size(148, 26);
             this.button_SkillOverlay_Enable.TabIndex = 0;
@@ -247,7 +322,7 @@
             this.button_SkillOverlay_Enable.Click += new System.EventHandler(this.button_SkillOverlay_Enable_Click);
 
             this.textBox_SkillOverlay_Hotkey.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Bold, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.textBox_SkillOverlay_Hotkey.Location = new global::System.Drawing.Point(169, 22);
+            this.textBox_SkillOverlay_Hotkey.Location = new global::System.Drawing.Point(169, 27);
             this.textBox_SkillOverlay_Hotkey.Name = "textBox_SkillOverlay_Hotkey";
             this.textBox_SkillOverlay_Hotkey.ReadOnly = true;
             this.textBox_SkillOverlay_Hotkey.Size = new global::System.Drawing.Size(146, 26);
@@ -261,7 +336,7 @@
             this.radioButton_Skill_UserRange.AutoSize = true;
             this.radioButton_Skill_UserRange.Checked = true;
             this.radioButton_Skill_UserRange.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.radioButton_Skill_UserRange.Location = new global::System.Drawing.Point(15, 55);
+            this.radioButton_Skill_UserRange.Location = new global::System.Drawing.Point(15, 60);
             this.radioButton_Skill_UserRange.Name = "radioButton_Skill_UserRange";
             this.radioButton_Skill_UserRange.Size = new global::System.Drawing.Size(80, 20);
             this.radioButton_Skill_UserRange.TabIndex = 1;
@@ -272,7 +347,7 @@
 
             this.radioButton_Skill_StraightRange.AutoSize = true;
             this.radioButton_Skill_StraightRange.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.radioButton_Skill_StraightRange.Location = new global::System.Drawing.Point(15, 84);
+            this.radioButton_Skill_StraightRange.Location = new global::System.Drawing.Point(15, 89);
             this.radioButton_Skill_StraightRange.Name = "radioButton_Skill_StraightRange";
             this.radioButton_Skill_StraightRange.Size = new global::System.Drawing.Size(110, 20);
             this.radioButton_Skill_StraightRange.TabIndex = 2;
@@ -283,7 +358,7 @@
 
             this.radioButton_Skill_CustomRange.AutoSize = true;
             this.radioButton_Skill_CustomRange.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.radioButton_Skill_CustomRange.Location = new global::System.Drawing.Point(165, 84);
+            this.radioButton_Skill_CustomRange.Location = new global::System.Drawing.Point(165, 89);
             this.radioButton_Skill_CustomRange.Name = "radioButton_Skill_CustomRange";
             this.radioButton_Skill_CustomRange.Size = new global::System.Drawing.Size(80, 20);
             this.radioButton_Skill_CustomRange.TabIndex = 3;
@@ -293,7 +368,7 @@
             this.radioButton_Skill_CustomRange.CheckedChanged += new System.EventHandler(this.radioButton_Skill_CustomRange_CheckedChanged);
 
             this.button_Skill_RangeColor.Font = new global::System.Drawing.Font("Segoe UI", 8f, global::System.Drawing.FontStyle.Bold, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.button_Skill_RangeColor.Location = new global::System.Drawing.Point(275, 81);
+            this.button_Skill_RangeColor.Location = new global::System.Drawing.Point(275, 86);
             this.button_Skill_RangeColor.Name = "button_Skill_RangeColor";
             this.button_Skill_RangeColor.Size = new global::System.Drawing.Size(40, 24);
             this.button_Skill_RangeColor.TabIndex = 11;
@@ -304,7 +379,7 @@
 
             this.panel_SkillSeparator.BorderStyle = global::System.Windows.Forms.BorderStyle.None;
             this.panel_SkillSeparator.BackColor = global::System.Drawing.Color.LightGray;
-            this.panel_SkillSeparator.Location = new global::System.Drawing.Point(15, 112);
+            this.panel_SkillSeparator.Location = new global::System.Drawing.Point(15, 117);
             this.panel_SkillSeparator.Name = "panel_SkillSeparator";
             this.panel_SkillSeparator.Size = new global::System.Drawing.Size(300, 1);
             this.panel_SkillSeparator.TabIndex = 4;
@@ -312,7 +387,7 @@
 
             this.checkBox_Skill_RangeExtension.AutoSize = true;
             this.checkBox_Skill_RangeExtension.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.checkBox_Skill_RangeExtension.Location = new global::System.Drawing.Point(15, 124);
+            this.checkBox_Skill_RangeExtension.Location = new global::System.Drawing.Point(15, 129);
             this.checkBox_Skill_RangeExtension.Name = "checkBox_Skill_RangeExtension";
             this.checkBox_Skill_RangeExtension.Size = new global::System.Drawing.Size(82, 24);
             this.checkBox_Skill_RangeExtension.TabIndex = 5;
@@ -322,7 +397,7 @@
 
             this.checkBox_Skill_RangeExtensionItem.AutoSize = true;
             this.checkBox_Skill_RangeExtensionItem.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.checkBox_Skill_RangeExtensionItem.Location = new global::System.Drawing.Point(165, 124);
+            this.checkBox_Skill_RangeExtensionItem.Location = new global::System.Drawing.Point(165, 129);
             this.checkBox_Skill_RangeExtensionItem.Name = "checkBox_Skill_RangeExtensionItem";
             this.checkBox_Skill_RangeExtensionItem.Size = new global::System.Drawing.Size(65, 24);
             this.checkBox_Skill_RangeExtensionItem.TabIndex = 6;
@@ -332,7 +407,7 @@
 
             this.textBox_Skill_Range.Font = new global::System.Drawing.Font("Segoe UI", 11f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
             this.textBox_Skill_Range.ImeMode = global::System.Windows.Forms.ImeMode.Disable;
-            this.textBox_Skill_Range.Location = new global::System.Drawing.Point(15, 156);
+            this.textBox_Skill_Range.Location = new global::System.Drawing.Point(15, 161);
             this.textBox_Skill_Range.MaxLength = 2;
             this.textBox_Skill_Range.Name = "textBox_Skill_Range";
             this.textBox_Skill_Range.Size = new global::System.Drawing.Size(130, 27);
@@ -341,7 +416,7 @@
 
             this.label_Skill_Range.AutoSize = true;
             this.label_Skill_Range.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.label_Skill_Range.Location = new global::System.Drawing.Point(155, 160);
+            this.label_Skill_Range.Location = new global::System.Drawing.Point(155, 165);
             this.label_Skill_Range.Name = "label_Skill_Range";
             this.label_Skill_Range.Size = new global::System.Drawing.Size(150, 20);
             this.label_Skill_Range.Text = "스킬 범위값 (예: 30~60)";
@@ -349,7 +424,7 @@
             this.textBox_Skill_AttackRange.Enabled = false;
             this.textBox_Skill_AttackRange.Font = new global::System.Drawing.Font("Segoe UI", 11f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
             this.textBox_Skill_AttackRange.ImeMode = global::System.Windows.Forms.ImeMode.Disable;
-            this.textBox_Skill_AttackRange.Location = new global::System.Drawing.Point(15, 192);
+            this.textBox_Skill_AttackRange.Location = new global::System.Drawing.Point(15, 197);
             this.textBox_Skill_AttackRange.MaxLength = 2;
             this.textBox_Skill_AttackRange.Name = "textBox_Skill_AttackRange";
             this.textBox_Skill_AttackRange.Size = new global::System.Drawing.Size(130, 27);
@@ -360,7 +435,7 @@
             this.label_Skill_AttackRange.AutoSize = true;
             this.label_Skill_AttackRange.Enabled = false;
             this.label_Skill_AttackRange.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.label_Skill_AttackRange.Location = new global::System.Drawing.Point(155, 196);
+            this.label_Skill_AttackRange.Location = new global::System.Drawing.Point(155, 201);
             this.label_Skill_AttackRange.Name = "label_Skill_AttackRange";
             this.label_Skill_AttackRange.Size = new global::System.Drawing.Size(115, 20);
             this.label_Skill_AttackRange.TabIndex = 9;
@@ -369,7 +444,7 @@
 
             this.button_Skill_AttackRangeColor.Enabled = false;
             this.button_Skill_AttackRangeColor.Font = new global::System.Drawing.Font("Segoe UI", 8f, global::System.Drawing.FontStyle.Bold, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.button_Skill_AttackRangeColor.Location = new global::System.Drawing.Point(275, 193);
+            this.button_Skill_AttackRangeColor.Location = new global::System.Drawing.Point(275, 198);
             this.button_Skill_AttackRangeColor.Name = "button_Skill_AttackRangeColor";
             this.button_Skill_AttackRangeColor.Size = new global::System.Drawing.Size(40, 24);
             this.button_Skill_AttackRangeColor.TabIndex = 12;
@@ -378,7 +453,7 @@
             this.button_Skill_AttackRangeColor.UseVisualStyleBackColor = false;
             this.button_Skill_AttackRangeColor.Click += new System.EventHandler(this.button_Skill_AttackRangeColor_Click);
 
-            this.Skill_Range_Opacity.Location = new global::System.Drawing.Point(15, 228);
+            this.Skill_Range_Opacity.Location = new global::System.Drawing.Point(15, 230);
             this.Skill_Range_Opacity.Name = "Skill_Range_Opacity";
             this.Skill_Range_Opacity.Size = new global::System.Drawing.Size(130, 45);
             this.Skill_Range_Opacity.Maximum = 200;
@@ -387,7 +462,7 @@
 
             this.label_Skill_RangeOpacity.AutoSize = true;
             this.label_Skill_RangeOpacity.Font = new global::System.Drawing.Font("Segoe UI", 10f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.label_Skill_RangeOpacity.Location = new global::System.Drawing.Point(155, 233);
+            this.label_Skill_RangeOpacity.Location = new global::System.Drawing.Point(155, 238);
             this.label_Skill_RangeOpacity.Name = "label_Skill_RangeOpacity";
             this.label_Skill_RangeOpacity.Size = new global::System.Drawing.Size(150, 25);
             this.label_Skill_RangeOpacity.TabIndex = 10;
@@ -395,18 +470,19 @@
             this.label_Skill_RangeOpacity.UseCompatibleTextRendering = true;
             #endregion
 
-            #region [2-7. 편의 기능 그룹 UI 배치 및 속성 설정]
+            #region [2-7. 편의 기능 그룹 UI 배치 및 속성 설정 (중단 좌중)]
             this.groupBox_Convenience.Controls.Add(this.checkBox_SpaceToEnter_Enable);
             this.groupBox_Convenience.Controls.Add(this.textBox_SpaceToEnter_Duration);
             this.groupBox_Convenience.Controls.Add(this.label_SpaceToEnter_Duration);
-            this.groupBox_Convenience.Controls.Add(this.panel_ConvenienceSeparator);
+            this.groupBox_Convenience.Controls.Add(this.panel_ConvenienceSeparator1);
             this.groupBox_Convenience.Controls.Add(this.checkBox_ClockOverlay_Enable);
             this.groupBox_Convenience.Controls.Add(this.trackBar_ClockOverlay_Opacity);
             this.groupBox_Convenience.Controls.Add(this.label_ClockOverlay_Opacity);
+
             this.groupBox_Convenience.Font = new global::System.Drawing.Font("Segoe UI", 11f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.groupBox_Convenience.Location = new global::System.Drawing.Point(705, 50);
+            this.groupBox_Convenience.Location = new global::System.Drawing.Point(15, 336);
             this.groupBox_Convenience.Name = "groupBox_Convenience";
-            this.groupBox_Convenience.Size = new global::System.Drawing.Size(330, 192);
+            this.groupBox_Convenience.Size = new global::System.Drawing.Size(330, 180);
             this.groupBox_Convenience.TabIndex = 4;
             this.groupBox_Convenience.TabStop = false;
             this.groupBox_Convenience.Text = "편의 기능";
@@ -414,7 +490,7 @@
 
             this.checkBox_SpaceToEnter_Enable.AutoSize = true;
             this.checkBox_SpaceToEnter_Enable.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.checkBox_SpaceToEnter_Enable.Location = new global::System.Drawing.Point(15, 30);
+            this.checkBox_SpaceToEnter_Enable.Location = new global::System.Drawing.Point(15, 25);
             this.checkBox_SpaceToEnter_Enable.Name = "checkBox_SpaceToEnter_Enable";
             this.checkBox_SpaceToEnter_Enable.Size = new global::System.Drawing.Size(250, 24);
             this.checkBox_SpaceToEnter_Enable.TabIndex = 0;
@@ -424,7 +500,7 @@
 
             this.textBox_SpaceToEnter_Duration.Font = new global::System.Drawing.Font("Segoe UI", 10.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
             this.textBox_SpaceToEnter_Duration.ImeMode = global::System.Windows.Forms.ImeMode.Disable;
-            this.textBox_SpaceToEnter_Duration.Location = new global::System.Drawing.Point(15, 57);
+            this.textBox_SpaceToEnter_Duration.Location = new global::System.Drawing.Point(15, 51);
             this.textBox_SpaceToEnter_Duration.MaxLength = 4;
             this.textBox_SpaceToEnter_Duration.Name = "textBox_SpaceToEnter_Duration";
             this.textBox_SpaceToEnter_Duration.Size = new global::System.Drawing.Size(130, 26);
@@ -433,24 +509,24 @@
 
             this.label_SpaceToEnter_Duration.AutoSize = true;
             this.label_SpaceToEnter_Duration.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.label_SpaceToEnter_Duration.Location = new global::System.Drawing.Point(155, 60);
+            this.label_SpaceToEnter_Duration.Location = new global::System.Drawing.Point(155, 54);
             this.label_SpaceToEnter_Duration.Name = "label_SpaceToEnter_Duration";
             this.label_SpaceToEnter_Duration.Size = new global::System.Drawing.Size(155, 20);
             this.label_SpaceToEnter_Duration.TabIndex = 2;
-            this.label_SpaceToEnter_Duration.Text = "유지 시간 ms (기본 200)";
+            this.label_SpaceToEnter_Duration.Text = "유지 시간 (ms)";
             this.label_SpaceToEnter_Duration.UseCompatibleTextRendering = true;
 
-            this.panel_ConvenienceSeparator.BorderStyle = global::System.Windows.Forms.BorderStyle.None;
-            this.panel_ConvenienceSeparator.BackColor = global::System.Drawing.Color.LightGray;
-            this.panel_ConvenienceSeparator.Location = new global::System.Drawing.Point(15, 95);
-            this.panel_ConvenienceSeparator.Name = "panel_ConvenienceSeparator";
-            this.panel_ConvenienceSeparator.Size = new global::System.Drawing.Size(300, 1);
-            this.panel_ConvenienceSeparator.TabIndex = 3;
-            this.panel_ConvenienceSeparator.TabStop = false;
+            this.panel_ConvenienceSeparator1.BorderStyle = global::System.Windows.Forms.BorderStyle.None;
+            this.panel_ConvenienceSeparator1.BackColor = global::System.Drawing.Color.LightGray;
+            this.panel_ConvenienceSeparator1.Location = new global::System.Drawing.Point(15, 89);
+            this.panel_ConvenienceSeparator1.Name = "panel_ConvenienceSeparator1";
+            this.panel_ConvenienceSeparator1.Size = new global::System.Drawing.Size(300, 1);
+            this.panel_ConvenienceSeparator1.TabIndex = 3;
+            this.panel_ConvenienceSeparator1.TabStop = false;
 
             this.checkBox_ClockOverlay_Enable.AutoSize = true;
             this.checkBox_ClockOverlay_Enable.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.checkBox_ClockOverlay_Enable.Location = new global::System.Drawing.Point(15, 110);
+            this.checkBox_ClockOverlay_Enable.Location = new global::System.Drawing.Point(15, 102);
             this.checkBox_ClockOverlay_Enable.Name = "checkBox_ClockOverlay_Enable";
             this.checkBox_ClockOverlay_Enable.Size = new global::System.Drawing.Size(160, 24);
             this.checkBox_ClockOverlay_Enable.TabIndex = 4;
@@ -459,10 +535,10 @@
             this.checkBox_ClockOverlay_Enable.CheckedChanged += new System.EventHandler(this.checkBox_ClockOverlay_Enable_CheckedChanged);
 
             this.trackBar_ClockOverlay_Opacity.Enabled = false;
-            this.trackBar_ClockOverlay_Opacity.Location = new global::System.Drawing.Point(15, 145);
+            this.trackBar_ClockOverlay_Opacity.Location = new global::System.Drawing.Point(15, 130);
             this.trackBar_ClockOverlay_Opacity.Maximum = 100;
             this.trackBar_ClockOverlay_Opacity.Name = "trackBar_ClockOverlay_Opacity";
-            this.trackBar_ClockOverlay_Opacity.Size = new global::System.Drawing.Size(130, 45);
+            this.trackBar_ClockOverlay_Opacity.Size = new global::System.Drawing.Size(130, 40);
             this.trackBar_ClockOverlay_Opacity.TabIndex = 5;
             this.trackBar_ClockOverlay_Opacity.TickFrequency = 20;
             this.trackBar_ClockOverlay_Opacity.Scroll += new System.EventHandler(this.trackBar_ClockOverlay_Opacity_Scroll);
@@ -470,7 +546,7 @@
             this.label_ClockOverlay_Opacity.AutoSize = true;
             this.label_ClockOverlay_Opacity.Enabled = false;
             this.label_ClockOverlay_Opacity.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.label_ClockOverlay_Opacity.Location = new global::System.Drawing.Point(155, 143);
+            this.label_ClockOverlay_Opacity.Location = new global::System.Drawing.Point(155, 133);
             this.label_ClockOverlay_Opacity.Name = "label_ClockOverlay_Opacity";
             this.label_ClockOverlay_Opacity.Size = new global::System.Drawing.Size(165, 20);
             this.label_ClockOverlay_Opacity.TabIndex = 6;
@@ -478,21 +554,21 @@
             this.label_ClockOverlay_Opacity.UseCompatibleTextRendering = true;
             #endregion
 
-            #region [2-8. 하단 메인 제어 버튼 UI 배치 및 속성 설정]
+            #region [2-8. 하단 링크 및 시작 프로그램/저장 버튼 UI 배치 (중단 좌하 / 중단 우하)]
             this.linkLabel_GitHub.AutoSize = true;
             this.linkLabel_GitHub.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Underline, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.linkLabel_GitHub.Location = new global::System.Drawing.Point(15, 363);
+            this.linkLabel_GitHub.Location = new global::System.Drawing.Point(15, 552);
             this.linkLabel_GitHub.Name = "linkLabel_GitHub";
             this.linkLabel_GitHub.Size = new global::System.Drawing.Size(180, 20);
             this.linkLabel_GitHub.TabIndex = 8;
             this.linkLabel_GitHub.TabStop = true;
-            this.linkLabel_GitHub.Text = "GitHub";
+            this.linkLabel_GitHub.Text = "Bad-Factory (GitHub)";
             this.linkLabel_GitHub.UseCompatibleTextRendering = true;
             this.linkLabel_GitHub.LinkClicked += new global::System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.linkLabel_GitHub_LinkClicked);
 
             this.checkBox_RunAtStartup.AutoSize = true;
             this.checkBox_RunAtStartup.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.checkBox_RunAtStartup.Location = new global::System.Drawing.Point(705, 340);
+            this.checkBox_RunAtStartup.Location = new global::System.Drawing.Point(355, 528);
             this.checkBox_RunAtStartup.Name = "checkBox_RunAtStartup";
             this.checkBox_RunAtStartup.Size = new global::System.Drawing.Size(130, 20);
             this.checkBox_RunAtStartup.TabIndex = 5;
@@ -503,7 +579,7 @@
 
             this.checkBox_StartMinimized.AutoSize = true;
             this.checkBox_StartMinimized.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.checkBox_StartMinimized.Location = new global::System.Drawing.Point(705, 364);
+            this.checkBox_StartMinimized.Location = new global::System.Drawing.Point(355, 552);
             this.checkBox_StartMinimized.Name = "checkBox_StartMinimized";
             this.checkBox_StartMinimized.Size = new global::System.Drawing.Size(150, 20);
             this.checkBox_StartMinimized.TabIndex = 6;
@@ -513,7 +589,7 @@
             this.checkBox_StartMinimized.CheckedChanged += new System.EventHandler(this.checkBox_StartMinimized_CheckedChanged);
 
             this.button_Apply.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Bold, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.button_Apply.Location = new global::System.Drawing.Point(895, 340);
+            this.button_Apply.Location = new global::System.Drawing.Point(545, 528);
             this.button_Apply.Name = "button_Apply";
             this.button_Apply.Size = new global::System.Drawing.Size(140, 44);
             this.button_Apply.TabIndex = 7;
@@ -554,7 +630,7 @@
             base.AutoScaleMode = global::System.Windows.Forms.AutoScaleMode.Dpi;
             this.AutoScroll = true;
             this.AutoSize = true;
-            base.ClientSize = new global::System.Drawing.Size(1050, 398);
+            base.ClientSize = new global::System.Drawing.Size(700, 590);
             base.KeyPreview = true;
 
             base.Controls.Add(this.button_OnlyWhenTalesWeaverRunning);
@@ -564,7 +640,7 @@
             base.Controls.Add(this.button_Apply);
             base.Controls.Add(this.groupBox_Skill);
             base.Controls.Add(this.groupBox_CustomCursor);
-            base.Controls.Add(this.groupBox_MouseHighlight);
+            base.Controls.Add(this.groupBox_QuickSlot);
             base.Controls.Add(this.groupBox_Convenience);
 
             base.FormBorderStyle = global::System.Windows.Forms.FormBorderStyle.FixedDialog;
@@ -574,9 +650,7 @@
             base.KeyDown += new global::System.Windows.Forms.KeyEventHandler(this.Form1_KeyDown);
 
             this.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            base.FormBorderStyle = global::System.Windows.Forms.FormBorderStyle.FixedDialog;
             base.Icon = (global::System.Drawing.Icon)componentResourceManager.GetObject("$this.Icon");
-            base.MaximizeBox = false;
             base.Name = "Form1";
             this.Text = "TalesWeaver Cursor Assistance";
 
@@ -587,8 +661,6 @@
             #endregion
 
             #region [2-11. 레이아웃 일괄 업데이트 재개 (ResumeLayout)]
-            this.groupBox_MouseHighlight.ResumeLayout(false);
-            this.groupBox_MouseHighlight.PerformLayout();
             this.groupBox_CustomCursor.ResumeLayout(false);
             this.groupBox_CustomCursor.PerformLayout();
             this.groupBox_Skill.ResumeLayout(false);
@@ -596,32 +668,60 @@
             this.contextMenuStrip1.ResumeLayout(false);
             this.groupBox_Convenience.ResumeLayout(false);
             this.groupBox_Convenience.PerformLayout();
+            this.groupBox_QuickSlot.ResumeLayout(false);
+            this.groupBox_QuickSlot.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.Mouse_Opacity)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.Skill_Range_Opacity)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.trackBar_ClockOverlay_Opacity)).EndInit();
             base.ResumeLayout(false);
             this.PerformLayout();
             #endregion
 
             #region [2-12. 툴팁(ToolTip) 안내 메시지 설정]
-            this.toolTip1.SetToolTip(this.button_OnlyWhenTalesWeaverRunning, "ON일 때 TalesWeaver(InphaseNXD.exe)가 포커스 중일 때만 오버레이와 키 치환을 동작시킵니다");
-            this.toolTip1.SetToolTip(this.Mouse_Opacity, "마우스 커서의 투명도를 슬라이더로 조절합니다 (0~255)");
-            this.toolTip1.SetToolTip(this.Skill_Range_Opacity, "스킬 범위 오버레이의 투명도를 슬라이더로 조절합니다 (0~255)");
-            this.toolTip1.SetToolTip(this.button_BrowseCursorImage, "커서로 사용할 PNG 등의 이미지 파일을 선택합니다");
-            /// <summary>스킬 범위 오버레이 사용/미사용 토글 버튼 툴팁 설정</summary>
-            this.toolTip1.SetToolTip(this.button_SkillOverlay_Enable, "스킬 범위 오버레이의 사용/미사용 상태를 전환합니다");
-            this.toolTip1.SetToolTip(this.textBox_SkillOverlay_Hotkey, "클릭 후 전환에 쓸 단축키를 누르세요 (Esc/BackSpace/Delete로 해제)");
-            this.toolTip1.SetToolTip(this.radioButton_Skill_UserRange, "화면에 자기 중심 범위 오버레이를 표시합니다");
-            this.toolTip1.SetToolTip(this.button_Skill_RangeColor, "스킬 범위 오버레이 색상을 선택합니다");
-            this.toolTip1.SetToolTip(this.radioButton_Skill_StraightRange, "화면에 직선 범위 오버레이를 표시합니다");
-            this.toolTip1.SetToolTip(this.radioButton_Skill_CustomRange, "화면에 지정 범위 오버레이를 표시합니다");
-            this.toolTip1.SetToolTip(this.checkBox_Skill_RangeExtension, "스킬 범위 연마 효과를 적용하여 범위를 넓힙니다 (+20)");
-            this.toolTip1.SetToolTip(this.checkBox_Skill_RangeExtensionItem, "불시엔 효과를 적용하여 범위를 넓힙니다 (+7)");
-            this.toolTip1.SetToolTip(this.textBox_Skill_Range, "자기 중심 범위 : 기본 44 / 예프넨 48\n직선 범위 : 기본 40 ' 30\n지정 범위 : 기본 32 / 예프넨 36");
-            this.toolTip1.SetToolTip(this.textBox_Skill_AttackRange, "직선 범위 사용 시 겹치는 사거리 외곽선 원 값 (기본 30, 직선 범위 값 이하)");
-            this.toolTip1.SetToolTip(this.button_Skill_AttackRangeColor, "직선 범위 내 사거리 외곽선 원 색상을 선택합니다 (기본 흰색)");
-            this.toolTip1.SetToolTip(this.button_Apply, "현재 변경된 모든 설정값을 설정 파일에 저장합니다");
-            this.toolTip1.SetToolTip(this.checkBox_SpaceToEnter_Enable, "1~5 키 입력 후 지정된 시간(ms) 동안 Space 키를 Enter 키로 변환합니다");
-            this.toolTip1.SetToolTip(this.textBox_SpaceToEnter_Duration, "Space → Enter 변환이 유지되는 시간(ms, 최대 2000ms)");
-            this.toolTip1.SetToolTip(this.checkBox_RunAtStartup, "Windows 시작 시 프로그램을 자동으로 실행합니다");
-            this.toolTip1.SetToolTip(this.checkBox_StartMinimized, "프로그램 실행 시 메인 창을 열지 않고 시스템 트레이로 최소화합니다");
+            this.toolTip1.SetToolTip(this.button_OnlyWhenTalesWeaverRunning, "ON일 때 TalesWeaver(InphaseNXD.exe)가 포커스 중일 때만 기능을 동작시킵니다.");
+
+            this.toolTip1.SetToolTip(this.button_CursorOverlay_Enable, "커서 오버레이의 사용/미사용 상태를 전환합니다.");
+            this.toolTip1.SetToolTip(this.comboBox_CursorPreset, "기본 제공 커서 프리셋 또는 사용자 커서(Custom)를 선택합니다.");
+            this.toolTip1.SetToolTip(this.button_BrowseCursorImage, "사용자 커서로 사용할 이미지 파일(PNG, JPG, ICO 등)을 선택합니다.");
+            this.toolTip1.SetToolTip(this.textBox_Mouse_Size, "커서 오버레이의 크기를 픽셀(px) 단위로 입력합니다.");
+            this.toolTip1.SetToolTip(this.Mouse_Opacity, "커서 오버레이의 투명도를 조절합니다 (0~255).");
+
+            this.toolTip1.SetToolTip(this.button_SkillOverlay_Enable, "스킬 범위 오버레이의 사용/미사용 상태를 전환합니다.");
+            this.toolTip1.SetToolTip(this.textBox_SkillOverlay_Hotkey, "클릭 후 오버레이 전환에 사용할 단축키를 누르세요 (Esc/BackSpace/Delete로 해제).");
+            this.toolTip1.SetToolTip(this.radioButton_Skill_UserRange, "캐릭터 위치를 기준으로 자기 중심 범위 오버레이를 표시합니다.");
+            this.toolTip1.SetToolTip(this.radioButton_Skill_StraightRange, "캐릭터 위치를 기준으로 직선 범위 오버레이를 표시합니다.");
+            this.toolTip1.SetToolTip(this.radioButton_Skill_CustomRange, "마우스 위치를 기준으로 지정 범위 오버레이를 표시합니다.");
+            this.toolTip1.SetToolTip(this.button_Skill_RangeColor, "스킬 범위 오버레이의 색상을 선택합니다.");
+            this.toolTip1.SetToolTip(this.checkBox_Skill_RangeExtension, "스킬 범위 연마 효과를 적용하여 범위를 넓힙니다 (+20).");
+            this.toolTip1.SetToolTip(this.checkBox_Skill_RangeExtensionItem, "불시엔 효과를 적용하여 범위를 넓힙니다 (+7).");
+            this.toolTip1.SetToolTip(this.textBox_Skill_Range, "스킬 범위값을 입력합니다 (예: 자기 중심 44/48, 직선 40'30, 지정 32/36).");
+            this.toolTip1.SetToolTip(this.textBox_Skill_AttackRange, "직선 범위 사용 시 겹쳐 표시할 사거리 외곽선 원 값을 입력합니다 (기본 30, 직선 범위 이하).");
+            this.toolTip1.SetToolTip(this.button_Skill_AttackRangeColor, "직선 범위 내 사거리 외곽선 원의 색상을 선택합니다 (기본 흰색).");
+            this.toolTip1.SetToolTip(this.Skill_Range_Opacity, "스킬 범위 오버레이의 투명도를 조절합니다 (0~200).");
+
+            this.toolTip1.SetToolTip(this.checkBox_SpaceToEnter_Enable, "1~5 키 입력 후 지정된 시간 동안 Space 키를 Enter 키로 치환합니다.");
+            this.toolTip1.SetToolTip(this.textBox_SpaceToEnter_Duration, "Space → Enter 치환 유지 시간을 입력합니다 (ms, 최대 2000ms).");
+            this.toolTip1.SetToolTip(this.checkBox_ClockOverlay_Enable, "게임 화면에 현재시간 오버레이를 표시합니다.");
+            this.toolTip1.SetToolTip(this.trackBar_ClockOverlay_Opacity, "현재시간 오버레이의 투명도를 조절합니다 (0~100).");
+
+            this.toolTip1.SetToolTip(this.button_QuickSlot_Enable, "퀵슬롯 빠른 사용 기능의 활성화/비활성화 상태를 전환합니다.");
+            this.toolTip1.SetToolTip(this.textBox_QuickSlot_Hotkey, "클릭 후 퀵슬롯 실행에 사용할 단축키를 누르세요 (Esc/BackSpace/Delete로 해제).");
+            if (this.buttons_QuickSlot_FKeys != null)
+            {
+                for (int i = 0; i < this.buttons_QuickSlot_FKeys.Length; i++)
+                {
+                    if (this.buttons_QuickSlot_FKeys[i] != null)
+                    {
+                        this.toolTip1.SetToolTip(this.buttons_QuickSlot_FKeys[i], $"퀵슬롯 빠른 사용 시 F{i + 1} 키 포함 여부를 전환합니다.");
+                    }
+                }
+            }
+            this.toolTip1.SetToolTip(this.textBox_QuickSlot_Delay, "선택된 F1~F12 키 사이의 입력 지연 시간을 입력합니다 (ms, 최대 2000ms).");
+
+            this.toolTip1.SetToolTip(this.linkLabel_GitHub, "프로젝트 GitHub 저장소 페이지를 브라우저에서 엽니다.");
+            this.toolTip1.SetToolTip(this.checkBox_RunAtStartup, "Windows 시작 시 프로그램을 자동으로 실행합니다.");
+            this.toolTip1.SetToolTip(this.checkBox_StartMinimized, "프로그램 실행 시 메인 창을 열지 않고 시스템 트레이로 최소화합니다.");
+            this.toolTip1.SetToolTip(this.button_Apply, "현재 변경된 설정값을 적용하고 설정 파일에 저장합니다.");
             #endregion
         }
         #endregion
@@ -641,8 +741,8 @@
         #endregion
 
         #region [3-3. 커서 크기 및 투명도 설정 그룹 필드]
-        /// <summary>커서 설정 그룹박스</summary>
-        private global::System.Windows.Forms.GroupBox groupBox_MouseHighlight;
+        /// <summary>병합 이전 호환용 커서 설정 그룹박스 필드</summary>
+        private global::System.Windows.Forms.GroupBox groupBox_cursor;
         /// <summary>투명도 입력 트랙바 라벨</summary>
         private global::System.Windows.Forms.Label label2;
         /// <summary>마우스 크기 입력 텍스트박스 라벨</summary>
@@ -672,11 +772,11 @@
         private global::System.Windows.Forms.CheckBox checkBox_StartMinimized;
         #endregion
 
-        #region [3-5. 커서 프리셋 및 이미지 파일 선택 관련 필드]
-        /// <summary>커서 프리셋 및 이미지 파일 설정 그룹박스</summary>
+        #region [3-5. 커서 프리셋, 이미지 및 크기/투명도 통합 그룹 필드]
+        /// <summary>커서 통합 설정 그룹박스</summary>
         private global::System.Windows.Forms.GroupBox groupBox_CustomCursor;
-        /// <summary>커서 설명 안내 라벨</summary>
-        private global::System.Windows.Forms.Label label_CursorDesc;
+        /// <summary>커서 오버레이 사용/미사용 토글 버튼</summary>
+        private global::System.Windows.Forms.Button button_CursorOverlay_Enable;
         /// <summary>커서 이미지 파일 찾아보기 버튼</summary>
         private global::System.Windows.Forms.Button button_BrowseCursorImage;
         /// <summary>커서 프리셋 선택 콤보박스</summary>
@@ -721,7 +821,7 @@
         #endregion
 
         #region [3-7. 편의기능 설정 관련 필드]
-        /// <summary>Space → Enter 치환 설정 그룹박스</summary>
+        /// <summary>편의 기능 설정 그룹박스</summary>
         private global::System.Windows.Forms.GroupBox groupBox_Convenience;
         /// <summary>Space → Enter 치환 기능 사용 체크박스</summary>
         private global::System.Windows.Forms.CheckBox checkBox_SpaceToEnter_Enable;
@@ -729,10 +829,20 @@
         private global::System.Windows.Forms.TextBox textBox_SpaceToEnter_Duration;
         /// <summary>Space → Enter 치환 유지 시간 안내 라벨</summary>
         private global::System.Windows.Forms.Label label_SpaceToEnter_Duration;
-        private global::System.Windows.Forms.Panel panel_ConvenienceSeparator;
+        private global::System.Windows.Forms.Panel panel_ConvenienceSeparator1;
         private global::System.Windows.Forms.CheckBox checkBox_ClockOverlay_Enable;
         private global::System.Windows.Forms.TrackBar trackBar_ClockOverlay_Opacity;
         private global::System.Windows.Forms.Label label_ClockOverlay_Opacity;
+        #endregion
+
+        #region [3-8. 퀵슬롯 빠른 사용 설정 관련 필드]
+        /// <summary>퀵슬롯 빠른 사용 설정 그룹박스</summary>
+        private global::System.Windows.Forms.GroupBox groupBox_QuickSlot;
+        private global::System.Windows.Forms.Button button_QuickSlot_Enable;
+        private global::System.Windows.Forms.TextBox textBox_QuickSlot_Hotkey;
+        private global::System.Windows.Forms.TextBox textBox_QuickSlot_Delay;
+        private global::System.Windows.Forms.Label label_QuickSlot_Delay;
+        private global::System.Windows.Forms.Button[] buttons_QuickSlot_FKeys;
         #endregion
 
         #endregion
