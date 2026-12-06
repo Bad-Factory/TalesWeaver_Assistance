@@ -10,7 +10,8 @@ using System.Windows.Forms;
 namespace TalesWeaver_Assistance
 {
     /// <summary>
-    /// 애플리케이션의 메인 설정 폼이자 커서·스킬 범위·편의 기능·퀵슬롯 모듈의 수명 주기, 포커스 감시 및 INI 설정 입출력을 총괄하는 부분 클래스입니다.
+    /// 애플리케이션의 메인 설정 폼이자 커서·스킬 범위·편의 기능·퀵슬롯 모듈의 수명 주기,
+    /// 대상 프로세스 포커스 감시, 트레이 제어 및 INI 설정 입출력을 총괄하는 부분 클래스입니다.
     /// </summary>
     public partial class Form1 : Form
     {
@@ -31,15 +32,9 @@ namespace TalesWeaver_Assistance
         private const string STARTUP_APP_NAME = "TalesWeaver_Assistance";
         #endregion
 
-        #region [1-2. Win32 API 상수]
+        #region [1-2. Win32 API 상수 및 가상 키 코드]
         /// <summary>창을 활성화하지 않고 표시하기 위한 ShowWindow 명령 상수(SW_SHOWNOACTIVATE)</summary>
         private const int SW_SHOWNOACTIVATE = 4;
-        /// <summary>저수준 전역 키보드 후크 식별자(WH_KEYBOARD_LL)</summary>
-        private const int WH_KEYBOARD_LL = 13;
-        /// <summary>일반 키 다운 윈도우 메시지(WM_KEYDOWN)</summary>
-        private const int WM_KEYDOWN = 0x0100;
-        /// <summary>시스템 키 다운(Alt 조합 등) 윈도우 메시지(WM_SYSKEYDOWN)</summary>
-        private const int WM_SYSKEYDOWN = 0x0104;
         /// <summary>Space 키 가상 키 코드(VK_SPACE)</summary>
         private const int VK_SPACE = 0x20;
         /// <summary>Enter 키 가상 키 코드(VK_RETURN)</summary>
@@ -58,27 +53,12 @@ namespace TalesWeaver_Assistance
         #endregion
 
         #region [1-4. Win32 API 메서드 및 대리자]
-        /// <summary>저수준 키보드 후크(WH_KEYBOARD_LL) 콜백 대리자</summary>
-        private delegate IntPtr LowLevelKeyboardProc(int nCode, IntPtr wParam, IntPtr lParam);
         /// <summary>스레드 소속 최상위 창 열거 콜백 대리자</summary>
         private delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
 
         /// <summary>지정된 창의 표시 상태를 설정합니다.</summary>
         [DllImport("user32.dll")]
         private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
-
-        /// <summary>애플리케이션 정의 후크 프로시저를 후크 체인에 설치합니다.</summary>
-        [DllImport("user32.dll", SetLastError = true)]
-        private static extern IntPtr SetWindowsHookEx(int idHook, LowLevelKeyboardProc lpfn, IntPtr hMod, uint dwThreadId);
-
-        /// <summary>SetWindowsHookEx로 설치된 후크 프로시저를 제거합니다.</summary>
-        [DllImport("user32.dll", SetLastError = true)]
-        [return: MarshalAs(UnmanagedType.Bool)]
-        private static extern bool UnhookWindowsHookEx(IntPtr hhk);
-
-        /// <summary>현재 후크 체인의 다음 후크 프로시저로 후크 정보를 전달합니다.</summary>
-        [DllImport("user32.dll")]
-        private static extern IntPtr CallNextHookEx(IntPtr hhk, int nCode, IntPtr wParam, IntPtr lParam);
 
         /// <summary>가상 키 입력 이벤트를 합성하여 시스템 입력 스트림에 전달합니다.</summary>
         [DllImport("user32.dll")]
@@ -107,10 +87,6 @@ namespace TalesWeaver_Assistance
         /// <summary>지정된 창 기준 클라이언트 좌표를 화면 좌표로 변환합니다.</summary>
         [DllImport("user32.dll")]
         private static extern bool ClientToScreen(IntPtr hWnd, ref Point lpPoint);
-
-        /// <summary>지정된 모듈의 핸들을 가져옵니다.</summary>
-        [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
-        private static extern IntPtr GetModuleHandle(string lpModuleName);
 
         /// <summary>Win32 API 좌표 사각형을 나타내는 구조체입니다.</summary>
         [StructLayout(LayoutKind.Sequential)]
@@ -307,7 +283,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 폼 로드 시 마우스/키보드 후크와 포커스 감시 타이머를 시작하고, INI 설정 및 각 모듈 UI·오버레이를 초기화합니다.
+        /// 폼 로드 시 마우스 후크와 포커스 감시 타이머를 시작하고, INI 설정 및 각 모듈 UI·오버레이·키보드 후크를 초기화합니다.
         /// </summary>
         /// <param name="sender">이벤트를 발생시킨 폼 인스턴스입니다.</param>
         /// <param name="e">이벤트 인자입니다.</param>
@@ -338,7 +314,7 @@ namespace TalesWeaver_Assistance
 
                 this.mIsLoadForm = true;
                 this.SetSkillShape();
-                this.StartSpaceToEnterHook();
+                this.EnsureKeyboardHookStarted();
                 this.StartFocusMonitor();
                 this.UpdateOverlayVisibilityByFocus(forceRefresh: true);
                 this.ApplyStormyMorningTheme();
@@ -383,7 +359,6 @@ namespace TalesWeaver_Assistance
 
             if (this._startMinimizedToTray)
             {
-                // 폼 표시 완료 직후 메시지 루프에서 트레이 최소화를 실행해 창 상태 전환 충돌을 방지
                 this.BeginInvoke(new Action(() =>
                 {
                     if (this.IsDisposed) return;
@@ -397,7 +372,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 폼이 닫힐 때 트레이 아이콘을 숨기고 감시 타이머, 마우스/키보드 후크 및 각 기능 모듈 리소스를 해제합니다.
+        /// 폼이 닫힐 때 트레이 아이콘을 숨기고 감시 타이머, 마우스 후크 및 각 기능 모듈 리소스를 해제합니다.
         /// </summary>
         /// <param name="sender">이벤트를 발생시킨 폼 인스턴스입니다.</param>
         /// <param name="e">폼 종료 이벤트 인자입니다.</param>
@@ -413,11 +388,10 @@ namespace TalesWeaver_Assistance
                 this.StopFocusMonitor();
                 MouseHook.HookClose();
                 MouseHook.MouseMove -= this.MouseHook_MouseMove;
-                this.StopSpaceToEnterHook();
 
+                this.DisposeConvenienceModule();
                 this.DisposeCursorModule();
                 this.DisposeSkillModule();
-                this.DisposeClockOverlay();
                 this.StopQuickSlotWorker();
             }
             catch (Exception)

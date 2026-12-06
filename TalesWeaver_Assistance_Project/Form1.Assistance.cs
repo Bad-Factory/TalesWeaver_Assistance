@@ -1,33 +1,29 @@
+using Hook;
 using System;
-using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
-using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace TalesWeaver_Assistance
 {
+    /// <summary>
+    /// Space → Enter 키 치환, 전역 키보드 후크(<see cref="KeyboardHook"/>) 연동 및
+    /// 클라이언트 우측 상단 현재시간 오버레이를 담당하는 <see cref="Form1"/> 부분 클래스입니다.
+    /// </summary>
     public partial class Form1
     {
         #region [1. 편의 기능 필드 및 상태 변수]
-        /// <summary>Space → Enter 키 치환 기능 활성화 여부 (기본값: true)</summary>
+        /// <summary>Space → Enter 키 치환 기능 활성화 여부(기본값: true)</summary>
         private bool _spaceToEnterEnabled = true;
         /// <summary>숫자 키(1~5) 입력 후 Space를 Enter로 변환할 유지 시간(ms, 0 ~ MAX_SPACE_TO_ENTER_DURATION_MS)</summary>
         private int _spaceToEnterDurationMs = 200;
         /// <summary>키 치환 모드가 유지되는 만료 시각(64비트 단조 증가 Tick)</summary>
         private long _spaceAsEnterUntilTick = 0;
-        /// <summary>치환 만료 시각(_spaceAsEnterUntilTick) 접근 동기화를 위한 잠금 객체</summary>
+        /// <summary>치환 만료 시각(<see cref="_spaceAsEnterUntilTick"/>) 접근 동기화용 잠금 객체</summary>
         private readonly object _spaceEnterLock = new object();
-        /// <summary>GC(가비지 컬렉터) 수거 방지를 위해 참조를 유지하는 저수준 키보드 후크 콜백 대리자 인스턴스</summary>
-        private LowLevelKeyboardProc _keyboardProc;
-        /// <summary>등록된 전역 저수준 키보드 후크(WH_KEYBOARD_LL) 핸들</summary>
-        private IntPtr _keyboardHookId = IntPtr.Zero;
-
-        /// <summary>일반 키 업 윈도우 메시지(WM_KEYUP)</summary>
-        private const int WM_KEYUP = 0x0101;
-        /// <summary>시스템 키 업(Alt 조합 등) 윈도우 메시지(WM_SYSKEYUP)</summary>
-        private const int WM_SYSKEYUP = 0x0105;
+        /// <summary>전역 저수준 키보드 후크(<c>WH_KEYBOARD_LL</c>)를 캡슐화한 후크 인스턴스</summary>
+        private KeyboardHook _keyboardHook;
         /// <summary>현재 눌린 상태로 기록된 퀵슬롯 단축키(키를 떼기 전 반복 트리거 방지용)</summary>
         private Keys _activeQuickSlotDownKey = Keys.None;
 
@@ -42,14 +38,14 @@ namespace TalesWeaver_Assistance
         /// <summary>현재시간 오버레이 위치 및 시각 갱신 타이머 주기(ms)</summary>
         private const int CLOCK_TIMER_INTERVAL_MS = 250;
 
-        /// <summary>현재시간 오버레이 활성화 여부 (기본값: true)</summary>
+        /// <summary>현재시간 오버레이 활성화 여부(기본값: true)</summary>
         private bool _clockOverlayEnabled = true;
         /// <summary>현재시간 오버레이 투명도(0 ~ 100%, 0이면 숨김)</summary>
         private int _clockOverlayOpacity = 100;
         /// <summary>마우스 클릭 투과 및 비활성 표시를 지원하는 현재시간 오버레이 GDI 폼</summary>
         private GdiForm _clockOverlayForm;
         /// <summary>현재시간 문자열 및 게임 창 기준 위치를 주기적으로 갱신하는 타이머</summary>
-        private System.Windows.Forms.Timer _clockOverlayTimer;
+        private Timer _clockOverlayTimer;
         /// <summary>불필요한 비트맵 재생성을 방지하기 위한 마지막 렌더링 시간 문자열 캐시</summary>
         private string _lastRenderedClockText = string.Empty;
         /// <summary>불필요한 창 이동을 방지하기 위한 마지막 적용 오버레이 좌표 캐시</summary>
@@ -65,6 +61,7 @@ namespace TalesWeaver_Assistance
             this._spaceToEnterEnabled = true;
             this._spaceToEnterDurationMs = 200;
             this._spaceAsEnterUntilTick = 0;
+            this._activeQuickSlotDownKey = Keys.None;
             this._clockOverlayEnabled = true;
             this._clockOverlayOpacity = 100;
             this._lastRenderedClockText = string.Empty;
@@ -72,44 +69,33 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// Form1_Load 시 편의 기능 관련 UI 컨트롤 상태를 동기화하고 현재시간 오버레이 및 타이머를 시작합니다.
+        /// <see cref="Form1_Load"/> 시 편의 기능 관련 UI 컨트롤 상태를 동기화하고 현재시간 오버레이 및 타이머를 시작합니다.
         /// </summary>
         private void InitConvenienceUiOnLoad()
         {
-            if (this.checkBox_SpaceToEnter_Enable != null)
-            {
-                this.checkBox_SpaceToEnter_Enable.Checked = this._spaceToEnterEnabled;
-            }
-            if (this.textBox_SpaceToEnter_Duration != null)
-            {
-                this.textBox_SpaceToEnter_Duration.Text = this._spaceToEnterDurationMs.ToString();
-                this.textBox_SpaceToEnter_Duration.Enabled = this._spaceToEnterEnabled;
-            }
-            if (this.checkBox_ClockOverlay_Enable != null)
-            {
-                this.checkBox_ClockOverlay_Enable.Checked = this._clockOverlayEnabled;
-            }
-            if (this.trackBar_ClockOverlay_Opacity != null)
-            {
-                this.trackBar_ClockOverlay_Opacity.Value = Math.Max(
-                    this.trackBar_ClockOverlay_Opacity.Minimum,
-                    Math.Min(this.trackBar_ClockOverlay_Opacity.Maximum, this._clockOverlayOpacity));
-                this.trackBar_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
-            }
-            if (this.label_ClockOverlay_Opacity != null)
-            {
-                this.label_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
-            }
-
+            this.SyncConvenienceUiControls();
+            this.EnsureKeyboardHookStarted();
             this.EnsureClockOverlayCreated();
             this.StartClockOverlayTimer();
             this.SyncClockOverlayState(forceRedraw: true);
         }
 
         /// <summary>
-        /// Form1_Shown 시 초기화 누락이 발생한 경우 편의 기능 UI 컨트롤과 오버레이 상태를 재동기화합니다.
+        /// <see cref="Form1_Shown"/> 시 초기화 누락이 발생한 경우 편의 기능 UI 컨트롤과 오버레이·후크 상태를 재동기화합니다.
         /// </summary>
         private void InitConvenienceUiOnShown()
+        {
+            this.SyncConvenienceUiControls();
+            this.EnsureKeyboardHookStarted();
+            this.EnsureClockOverlayCreated();
+            this.StartClockOverlayTimer();
+            this.SyncClockOverlayState(forceRedraw: true);
+        }
+
+        /// <summary>
+        /// Space → Enter 치환 및 현재시간 오버레이 UI 컨트롤의 값과 활성 상태를 동기화합니다.
+        /// </summary>
+        private void SyncConvenienceUiControls()
         {
             if (this.checkBox_SpaceToEnter_Enable != null)
             {
@@ -135,10 +121,6 @@ namespace TalesWeaver_Assistance
             {
                 this.label_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
             }
-
-            this.EnsureClockOverlayCreated();
-            this.StartClockOverlayTimer();
-            this.SyncClockOverlayState(forceRedraw: true);
         }
 
         /// <summary>
@@ -149,7 +131,9 @@ namespace TalesWeaver_Assistance
             int durationMs = 200;
             if (this.textBox_SpaceToEnter_Duration != null)
             {
-                if (!int.TryParse(this.textBox_SpaceToEnter_Duration.Text, out durationMs) || durationMs < 0 || durationMs > MAX_SPACE_TO_ENTER_DURATION_MS)
+                if (!int.TryParse(this.textBox_SpaceToEnter_Duration.Text, out durationMs) ||
+                    durationMs < 0 ||
+                    durationMs > MAX_SPACE_TO_ENTER_DURATION_MS)
                 {
                     MessageBox.Show($"유지 시간은 0 ~ {MAX_SPACE_TO_ENTER_DURATION_MS}(ms) 사이의 숫자만 입력 가능합니다.");
                     durationMs = 200;
@@ -193,7 +177,7 @@ namespace TalesWeaver_Assistance
         /// </summary>
         /// <param name="key">INI 설정 키 이름</param>
         /// <param name="value">INI 설정 문자열 값</param>
-        /// <returns>편의 기능 설정 항목으로 처리되었으면 true, 아니면 false</returns>
+        /// <returns>편의 기능 설정 항목으로 처리되었으면 <c>true</c>, 아니면 <c>false</c></returns>
         private bool TryLoadConvenienceSetting(string key, string value)
         {
             if (key == "SpaceToEnter_Enable" && bool.TryParse(value, out bool parsedSpaceToEnterEnable))
@@ -242,12 +226,12 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 편의 기능 모듈에서 사용 중인 키보드 후크, 타이머 및 오버레이 폼 리소스를 일괄 정리합니다.
+        /// 편의 기능 모듈에서 사용 중인 <see cref="KeyboardHook"/>, 타이머 및 오버레이 폼 리소스를 일괄 정리합니다.
         /// </summary>
         private void DisposeConvenienceModule()
         {
             this.ResetSpaceToEnterTimer();
-            this.StopSpaceToEnterHook();
+            this.StopKeyboardHook();
             this.DisposeClockOverlay();
         }
         #endregion
@@ -308,7 +292,7 @@ namespace TalesWeaver_Assistance
 
         #region [4. 현재시간 오버레이 렌더링 및 위치 제어]
         /// <summary>
-        /// 마우스 클릭 투과용 GdiForm 기반 현재시간 오버레이 인스턴스가 유효하지 않으면 새로 생성하고 핸들을 초기화합니다.
+        /// 마우스 클릭 투과용 <see cref="GdiForm"/> 기반 현재시간 오버레이 인스턴스가 유효하지 않으면 새로 생성하고 핸들을 초기화합니다.
         /// </summary>
         private void EnsureClockOverlayCreated()
         {
@@ -334,7 +318,7 @@ namespace TalesWeaver_Assistance
         {
             if (this._clockOverlayTimer != null) return;
 
-            this._clockOverlayTimer = new System.Windows.Forms.Timer
+            this._clockOverlayTimer = new Timer
             {
                 Interval = CLOCK_TIMER_INTERVAL_MS
             };
@@ -570,7 +554,7 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 현재시간 오버레이 갱신 타이머와 GdiForm 리소스를 정리하고 해제합니다.
+        /// 현재시간 오버레이 갱신 타이머와 <see cref="GdiForm"/> 리소스를 정리하고 해제합니다.
         /// </summary>
         private void DisposeClockOverlay()
         {
@@ -597,9 +581,9 @@ namespace TalesWeaver_Assistance
         }
         #endregion
 
-        #region [5. 저수준 키보드 후크 (전역 단축키 및 1~5 입력 후 Space → Enter 치환)]
+        #region [5. 전역 키보드 후크 연동 (단축키 및 1~5 입력 후 Space → Enter 치환)]
         /// <summary>
-        /// 32비트 Environment.TickCount의 49.7일 주기 오버플로 및 음수 반전을 보정한 64비트 단조 증가 밀리초 값을 반환합니다.
+        /// 32비트 <see cref="Environment.TickCount"/>의 49.7일 주기 오버플로 및 음수 반전을 보정한 64비트 단조 증가 밀리초 값을 반환합니다.
         /// </summary>
         private static long GetSafeTickCount64()
         {
@@ -607,127 +591,127 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 전역 저수준 키보드 후크(WH_KEYBOARD_LL)를 설치하여 단축키 감지 및 Space → Enter 치환을 시작합니다.
+        /// <see cref="KeyboardHook"/> 인스턴스를 생성하고 전역 키보드 후크 감시를 시작합니다.
         /// </summary>
-        private void StartSpaceToEnterHook()
+        private void EnsureKeyboardHookStarted()
         {
-            if (this._keyboardHookId != IntPtr.Zero) return;
-
-            this._keyboardProc = KeyboardHookCallback;
-            using (Process curProcess = Process.GetCurrentProcess())
-            using (ProcessModule curModule = curProcess.MainModule)
+            if (this._keyboardHook == null)
             {
-                IntPtr hMod = curModule != null ? GetModuleHandle(curModule.ModuleName) : IntPtr.Zero;
-                this._keyboardHookId = SetWindowsHookEx(WH_KEYBOARD_LL, this._keyboardProc, hMod, 0);
+                this._keyboardHook = new KeyboardHook(this.OnGlobalKeyboardEvent);
+            }
+
+            if (!this._keyboardHook.IsInstalled)
+            {
+                this._keyboardHook.Start();
             }
         }
 
         /// <summary>
-        /// 설치된 전역 저수준 키보드 후크를 해제하고 콜백 참조를 정리합니다.
+        /// <see cref="KeyboardHook"/> 후크를 중지하고 폐기하여 리소스를 해제합니다.
         /// </summary>
-        private void StopSpaceToEnterHook()
+        private void StopKeyboardHook()
         {
-            if (this._keyboardHookId == IntPtr.Zero) return;
+            this._activeQuickSlotDownKey = Keys.None;
 
-            UnhookWindowsHookEx(this._keyboardHookId);
-            this._keyboardHookId = IntPtr.Zero;
-            this._keyboardProc = null;
+            if (this._keyboardHook != null)
+            {
+                this._keyboardHook.Dispose();
+                this._keyboardHook = null;
+            }
         }
 
         /// <summary>
-        /// 입력된 가상 키 코드(vkCode)가 상단 숫자키(1~5: 0x31~0x35) 또는 넘패드 숫자키(1~5: 0x61~0x65)인지 판별합니다.
+        /// 입력된 가상 키 코드가 상단 숫자키(1~5) 또는 키패드 숫자키(1~5)인지 판별합니다.
         /// </summary>
-        /// <param name="vkCode">Win32 가상 키 코드</param>
-        /// <returns>트리거 대상 숫자키(1~5)이면 true, 아니면 false</returns>
-        private static bool IsTriggerNumberKey(int vkCode)
+        /// <param name="key">판별할 가상 키 코드입니다.</param>
+        /// <returns>1~5 숫자키이면 <c>true</c>, 아니면 <c>false</c>를 반환합니다.</returns>
+        private static bool IsTriggerNumberKey(Keys key)
         {
-            return (vkCode >= 0x31 && vkCode <= 0x35) || (vkCode >= 0x61 && vkCode <= 0x65);
+            return (key >= Keys.D1 && key <= Keys.D5) ||
+                   (key >= Keys.NumPad1 && key <= Keys.NumPad5);
         }
 
         /// <summary>
-        /// 전역 저수준 키보드 후크 콜백 메서드입니다.
+        /// <see cref="KeyboardHook"/>에서 전달받은 키 이벤트를 처리하고 후크 통과 여부를 반환합니다.
         /// 1) 스킬 범위 오버레이 토글 단축키 처리
         /// 2) 퀵슬롯 빠른 사용 실행 단축키 1회성 처리(자동 반복 및 키 유지 중 재트리거 방지)
         /// 3) 기능 활성 상태에서 숫자키(1~5) 입력 후 지정 유지 시간 이내에 눌린 Space 키를 Enter 키로 치환
         /// </summary>
-        /// <param name="nCode">후크 프로시저가 메시지를 처리할지 결정하는 후크 코드입니다.</param>
-        /// <param name="wParam">키보드 메시지 식별자(<c>WM_KEYDOWN</c>, <c>WM_KEYUP</c> 등)입니다.</param>
-        /// <param name="lParam">키보드 이벤트 상세 정보(<c>KBDLLHOOKSTRUCT</c>) 포인터입니다.</param>
-        /// <returns>후크 체인의 다음 프로시저 반환값 또는 입력 차단 시 비영(non-zero) 핸들 값입니다.</returns>
-        private IntPtr KeyboardHookCallback(int nCode, IntPtr wParam, IntPtr lParam)
+        /// <param name="msgType">키보드 윈도우 메시지 코드입니다.</param>
+        /// <param name="keyCode">입력된 가상 키 코드입니다.</param>
+        /// <param name="flags">저수준 키보드 후크 플래그 값입니다.</param>
+        /// <returns>이벤트를 다음 후크로 통과시키려면 <c>true</c>, 차단하려면 <c>false</c>를 반환합니다.</returns>
+        private bool OnGlobalKeyboardEvent(int msgType, Keys keyCode, int flags)
         {
-            if (nCode >= 0)
-            {
-                int msg = wParam.ToInt32();
-                int vkCode = Marshal.ReadInt32(lParam);
-                Keys rawKey = (Keys)vkCode;
-                Keys keyWithModifiers = GetCurrentModifierKeys() | rawKey;
+            Keys rawKey = keyCode & Keys.KeyCode;
+            Keys keyWithModifiers = GetCurrentModifierKeys() | rawKey;
 
-                if (msg == WM_KEYUP || msg == WM_SYSKEYUP)
+            if (msgType == KeyboardHook.WM_KEYUP || msgType == KeyboardHook.WM_SYSKEYUP)
+            {
+                if (this.IsQuickSlotReleaseKey(rawKey))
                 {
-                    if (this.IsQuickSlotReleaseKey(rawKey))
+                    this._activeQuickSlotDownKey = Keys.None;
+                }
+                return true;
+            }
+
+            if (msgType == KeyboardHook.WM_KEYDOWN || msgType == KeyboardHook.WM_SYSKEYDOWN)
+            {
+                // 1. 스킬 범위 오버레이 토글 단축키 확인
+                if (this.TryToggleSkillOverlayByHotkey(rawKey))
+                {
+                    return true;
+                }
+
+                // 2. 퀵슬롯 빠른 사용 단축키 확인 (1회성 입력: 키를 떼기 전 반복 KeyDown 차단)
+                if (this._activeQuickSlotDownKey == Keys.None)
+                {
+                    if (this.TryTriggerQuickSlotByHotkey(keyWithModifiers))
                     {
-                        this._activeQuickSlotDownKey = Keys.None;
+                        this._activeQuickSlotDownKey = keyWithModifiers;
+                        return true;
+                    }
+
+                    if (this.TryTriggerQuickSlotByHotkey(rawKey))
+                    {
+                        this._activeQuickSlotDownKey = rawKey;
+                        return true;
                     }
                 }
-                else if (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN)
+                else if (keyWithModifiers == this._activeQuickSlotDownKey || rawKey == this._activeQuickSlotDownKey)
                 {
-                    // 1. 스킬 범위 오버레이 토글 단축키 확인
-                    if (this.TryToggleSkillOverlayByHotkey(rawKey))
-                    {
-                        return CallNextHookEx(this._keyboardHookId, nCode, wParam, lParam);
-                    }
+                    return true;
+                }
 
-                    // 2. 퀵슬롯 빠른 사용 단축키 확인 (1회성 입력: 키를 떼기 전 반복 KeyDown 차단)
-                    if (this._activeQuickSlotDownKey == Keys.None)
+                // 3. 1~5 키 입력 후 지정 시간 이내 Space → Enter 치환 처리
+                if (this._spaceToEnterEnabled)
+                {
+                    if (IsTriggerNumberKey(rawKey) && this.IsFeatureActiveNow())
                     {
-                        if (this.TryTriggerQuickSlotByHotkey(keyWithModifiers))
+                        int duration = Math.Max(0, Math.Min(MAX_SPACE_TO_ENTER_DURATION_MS, this._spaceToEnterDurationMs));
+                        lock (this._spaceEnterLock)
                         {
-                            this._activeQuickSlotDownKey = keyWithModifiers;
-                            return CallNextHookEx(this._keyboardHookId, nCode, wParam, lParam);
-                        }
-
-                        if (this.TryTriggerQuickSlotByHotkey(rawKey))
-                        {
-                            this._activeQuickSlotDownKey = rawKey;
-                            return CallNextHookEx(this._keyboardHookId, nCode, wParam, lParam);
+                            this._spaceAsEnterUntilTick = GetSafeTickCount64() + duration;
                         }
                     }
-                    else if (keyWithModifiers == this._activeQuickSlotDownKey || rawKey == this._activeQuickSlotDownKey)
+                    else if (rawKey == Keys.Space && this.IsFeatureActiveNow())
                     {
-                        return CallNextHookEx(this._keyboardHookId, nCode, wParam, lParam);
-                    }
-
-                    // 3. 1~5 키 입력 후 지정 시간 이내 Space → Enter 치환 처리
-                    if (this._spaceToEnterEnabled)
-                    {
-                        if (IsTriggerNumberKey(vkCode) && this.IsFeatureActiveNow())
+                        bool shouldConvert;
+                        lock (this._spaceEnterLock)
                         {
-                            int duration = Math.Max(0, Math.Min(MAX_SPACE_TO_ENTER_DURATION_MS, this._spaceToEnterDurationMs));
-                            lock (this._spaceEnterLock)
-                            {
-                                this._spaceAsEnterUntilTick = GetSafeTickCount64() + duration;
-                            }
+                            shouldConvert = GetSafeTickCount64() <= this._spaceAsEnterUntilTick;
                         }
-                        else if (vkCode == VK_SPACE && this.IsFeatureActiveNow())
-                        {
-                            bool shouldConvert;
-                            lock (this._spaceEnterLock)
-                            {
-                                shouldConvert = GetSafeTickCount64() <= this._spaceAsEnterUntilTick;
-                            }
 
-                            if (shouldConvert)
-                            {
-                                SendEnterKey();
-                                return (IntPtr)1;
-                            }
+                        if (shouldConvert)
+                        {
+                            SendEnterKey();
+                            return false;
                         }
                     }
                 }
             }
 
-            return CallNextHookEx(this._keyboardHookId, nCode, wParam, lParam);
+            return true;
         }
 
         /// <summary>

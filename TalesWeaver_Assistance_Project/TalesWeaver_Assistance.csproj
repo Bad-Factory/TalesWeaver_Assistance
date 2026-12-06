@@ -74,9 +74,8 @@
     <Compile Include="GdiForm.Designer.cs">
       <DependentUpon>GdiForm.cs</DependentUpon>
     </Compile>
-    <Compile Include="Hook\MouseEventCallback.cs" />
-    <Compile Include="Hook\MouseEventType.cs" />
     <Compile Include="Hook\MouseHook.cs" />
+    <Compile Include="Hook\KeyboardHook.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Properties\Win32.cs" />
