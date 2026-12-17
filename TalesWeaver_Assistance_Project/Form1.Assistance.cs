@@ -42,6 +42,12 @@ namespace TalesWeaver_Assistance
         private bool _clockOverlayEnabled = true;
         /// <summary>현재시간 오버레이 투명도(0 ~ 100%, 0이면 숨김)</summary>
         private int _clockOverlayOpacity = 100;
+        /// <summary>현재시간 오버레이 글꼴 기본 크기(px)</summary>
+        private const int DEFAULT_CLOCK_OVERLAY_FONT_SIZE_PX = 17;
+        /// <summary>현재시간 오버레이 글꼴 크기 옵션(px)</summary>
+        private static readonly int[] ClockOverlayFontSizeOptionsPx = { 15, 17, 19, 21, 23 };
+        /// <summary>현재시간 오버레이 글꼴 크기(px)</summary>
+        private int _clockOverlayFontSizePx = DEFAULT_CLOCK_OVERLAY_FONT_SIZE_PX;
         /// <summary>마우스 클릭 투과 및 비활성 표시를 지원하는 현재시간 오버레이 GDI 폼</summary>
         private GdiForm _clockOverlayForm;
         /// <summary>현재시간 문자열 및 게임 창 기준 위치를 주기적으로 갱신하는 타이머</summary>
@@ -64,6 +70,7 @@ namespace TalesWeaver_Assistance
             this._activeQuickSlotDownKey = Keys.None;
             this._clockOverlayEnabled = true;
             this._clockOverlayOpacity = 100;
+            this._clockOverlayFontSizePx = DEFAULT_CLOCK_OVERLAY_FONT_SIZE_PX;
             this._lastRenderedClockText = string.Empty;
             this._lastClockLocation = new Point(int.MinValue, int.MinValue);
         }
@@ -121,6 +128,29 @@ namespace TalesWeaver_Assistance
             {
                 this.label_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
             }
+            {
+                this.checkBox_ClockOverlay_Enable.Checked = this._clockOverlayEnabled;
+            }
+            if (this.trackBar_ClockOverlay_Opacity != null)
+            {
+                this.trackBar_ClockOverlay_Opacity.Value = Math.Max(
+                    this.trackBar_ClockOverlay_Opacity.Minimum,
+                    Math.Min(this.trackBar_ClockOverlay_Opacity.Maximum, this._clockOverlayOpacity));
+                this.trackBar_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
+            }
+            if (this.label_ClockOverlay_Opacity != null)
+            {
+                this.label_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
+            }
+            this.SyncClockOverlayFontSizeComboBox();
+            if (this.comboBox_ClockOverlay_FontSize != null)
+            {
+                this.comboBox_ClockOverlay_FontSize.Enabled = this._clockOverlayEnabled;
+            }
+            if (this.label_ClockOverlay_FontSize != null)
+            {
+                this.label_ClockOverlay_FontSize.Enabled = this._clockOverlayEnabled;
+            }
         }
 
         /// <summary>
@@ -167,6 +197,32 @@ namespace TalesWeaver_Assistance
             {
                 this.ResetSpaceToEnterTimer();
             }
+            if (this.checkBox_ClockOverlay_Enable != null)
+            {
+                this._clockOverlayEnabled = this.checkBox_ClockOverlay_Enable.Checked;
+            }
+
+            if (this.trackBar_ClockOverlay_Opacity != null)
+            {
+                this._clockOverlayOpacity = this.trackBar_ClockOverlay_Opacity.Value;
+                this.trackBar_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
+            }
+
+            if (this.label_ClockOverlay_Opacity != null)
+            {
+                this.label_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
+            }
+
+            if (this.comboBox_ClockOverlay_FontSize != null)
+            {
+                this._clockOverlayFontSizePx = ParseClockOverlayFontSizeFromComboBox();
+                this.comboBox_ClockOverlay_FontSize.Enabled = this._clockOverlayEnabled;
+            }
+
+            if (this.label_ClockOverlay_FontSize != null)
+            {
+                this.label_ClockOverlay_FontSize.Enabled = this._clockOverlayEnabled;
+            }
 
             this.ApplyQuickSlotSettingsFromUi();
             this.SyncClockOverlayState(forceRedraw: true);
@@ -200,6 +256,11 @@ namespace TalesWeaver_Assistance
                 this._clockOverlayOpacity = parsedClockOpacity;
                 return true;
             }
+            if (key == "ClockOverlay_FontSize" && int.TryParse(value, out int parsedClockFontSizePx))
+            {
+                this._clockOverlayFontSizePx = parsedClockFontSizePx;
+                return true;
+            }
             return false;
         }
 
@@ -212,6 +273,8 @@ namespace TalesWeaver_Assistance
             if (this._spaceToEnterDurationMs > MAX_SPACE_TO_ENTER_DURATION_MS) this._spaceToEnterDurationMs = MAX_SPACE_TO_ENTER_DURATION_MS;
             if (this._clockOverlayOpacity < 0) this._clockOverlayOpacity = 0;
             if (this._clockOverlayOpacity > 100) this._clockOverlayOpacity = 100;
+            if (this._clockOverlayFontSizePx < 0) this._clockOverlayFontSizePx = 12;
+            if (this._clockOverlayFontSizePx > 23) this._clockOverlayFontSizePx = 23;
         }
 
         /// <summary>
@@ -287,6 +350,52 @@ namespace TalesWeaver_Assistance
 
             this._clockOverlayOpacity = this.trackBar_ClockOverlay_Opacity.Value;
             this.SyncClockOverlayState(forceRedraw: true);
+        }
+
+        private void comboBox_ClockOverlay_FontSize_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            if (this.comboBox_ClockOverlay_FontSize == null) return;
+
+            this._clockOverlayFontSizePx = ParseClockOverlayFontSizeFromComboBox();
+            this.SyncClockOverlayState(forceRedraw: true);
+        }
+
+        private void SyncClockOverlayFontSizeComboBox()
+        {
+            if (this.comboBox_ClockOverlay_FontSize == null) return;
+
+            int targetSize = NormalizeClockOverlayFontSizePx(this._clockOverlayFontSizePx);
+            int matchedIndex = Array.IndexOf(ClockOverlayFontSizeOptionsPx, targetSize);
+            if (matchedIndex < 0)
+            {
+                matchedIndex = Array.IndexOf(ClockOverlayFontSizeOptionsPx, DEFAULT_CLOCK_OVERLAY_FONT_SIZE_PX);
+            }
+
+            if (matchedIndex >= 0 && this.comboBox_ClockOverlay_FontSize.SelectedIndex != matchedIndex)
+            {
+                this.comboBox_ClockOverlay_FontSize.SelectedIndex = matchedIndex;
+            }
+        }
+
+        private int ParseClockOverlayFontSizeFromComboBox()
+        {
+            if (this.comboBox_ClockOverlay_FontSize == null || this.comboBox_ClockOverlay_FontSize.SelectedIndex < 0)
+            {
+                return DEFAULT_CLOCK_OVERLAY_FONT_SIZE_PX;
+            }
+
+            int idx = this.comboBox_ClockOverlay_FontSize.SelectedIndex;
+            if (idx >= 0 && idx < ClockOverlayFontSizeOptionsPx.Length)
+            {
+                return ClockOverlayFontSizeOptionsPx[idx];
+            }
+
+            return DEFAULT_CLOCK_OVERLAY_FONT_SIZE_PX;
+        }
+
+        private static int NormalizeClockOverlayFontSizePx(int fontSizePx)
+        {
+            return Math.Max(12, Math.Min(26, fontSizePx));
         }
         #endregion
 
@@ -372,7 +481,7 @@ namespace TalesWeaver_Assistance
                 if (forceRedraw || textChanged || !this._clockOverlayForm.IsHandleCreated)
                 {
                     byte alphaByte = (byte)Math.Max(0, Math.Min(255, (int)Math.Round(this._clockOverlayOpacity / 100.0 * 255.0)));
-                    using (Bitmap bmp = CreateClockOverlayBitmap(currentTimeText))
+                    using (Bitmap bmp = CreateClockOverlayBitmap(currentTimeText, this._clockOverlayFontSizePx))
                     {
                         this._clockOverlayForm.SetBitmap(bmp, alphaByte);
                     }
@@ -438,8 +547,9 @@ namespace TalesWeaver_Assistance
         /// 둥근 모서리, 이중 외곽선(검정 + 연보라 #B5A6F7), 현재 시각 텍스트가 렌더링된 32bpp ARGB 비트맵(220x40)을 생성합니다.
         /// </summary>
         /// <param name="timeText">오버레이 중앙에 표시할 시각 문자열</param>
+        /// <param name="fontSize">시각 텍스트의 글꼴 크기</param>
         /// <returns>생성된 32bpp ARGB 비트맵 (호출 측에서 Dispose 필요)</returns>
-        private static Bitmap CreateClockOverlayBitmap(string timeText)
+        private static Bitmap CreateClockOverlayBitmap(string timeText, int fontSizePx)
         {
             const float cornerRadius = 8f;       // 바깥 모서리 둥근 정도(px)
             const float outerBorderWidth = 1.5f; // 바깥쪽 검정 외곽선 두께(px)
@@ -484,7 +594,8 @@ namespace TalesWeaver_Assistance
                 }
 
                 // 3) 현재 시각 문자열 중앙 정렬 렌더링
-                using (Font font = new Font("Consolas", 12.5f, FontStyle.Bold, GraphicsUnit.Point))
+                int safeFontSizePx = NormalizeClockOverlayFontSizePx(fontSizePx);
+                using (Font font = new Font("Consolas", safeFontSizePx, FontStyle.Bold, GraphicsUnit.Pixel))
                 using (SolidBrush textBrush = new SolidBrush(Color.White))
                 using (StringFormat sf = new StringFormat
                 {
