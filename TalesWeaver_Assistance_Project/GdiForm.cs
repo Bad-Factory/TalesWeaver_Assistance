@@ -30,7 +30,12 @@ internal partial class GdiForm : Form
             throw new ApplicationException("The bitmap must be 32bpp with alpha-channel.");
         }
 
-        if (this.IsDisposed)
+        if (bitmap.Width <= 0 || bitmap.Height <= 0)
+        {
+            return;
+        }
+
+        if (this.IsDisposed || this.Disposing)
         {
             return;
         }
@@ -38,6 +43,11 @@ internal partial class GdiForm : Form
         if (!this.IsHandleCreated)
         {
             IntPtr _ = this.Handle;
+        }
+
+        if (this.IsDisposed || this.Disposing || this.Handle == IntPtr.Zero)
+        {
+            return;
         }
 
         IntPtr screenDc = IntPtr.Zero;
@@ -66,6 +76,10 @@ internal partial class GdiForm : Form
             }
 
             oldBitmap = Win32.SelectObject(memDc, hBitmap);
+            if (oldBitmap == IntPtr.Zero)
+            {
+                return;
+            }
 
             Win32.Size size = new Win32.Size(bitmap.Width, bitmap.Height);
             Win32.Point pointSource = new Win32.Point(0, 0);

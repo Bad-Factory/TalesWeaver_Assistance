@@ -132,8 +132,11 @@ namespace TalesWeaver_Assistance
 
             if (this.mCursorForm != null)
             {
-                this.mCursorForm.Hide();
-                this.mCursorForm.Dispose();
+                if (!this.mCursorForm.IsDisposed)
+                {
+                    this.mCursorForm.Hide();
+                    this.mCursorForm.Dispose();
+                }
                 this.mCursorForm = null;
             }
             if (Form1.mBitmap_Mouse != null)
@@ -377,7 +380,7 @@ namespace TalesWeaver_Assistance
 
         private void HideCursorOverlay()
         {
-            if (this.mCursorForm != null && this.mCursorForm.Visible)
+            if (this.mCursorForm != null && !this.mCursorForm.IsDisposed && this.mCursorForm.Visible)
             {
                 this.mCursorForm.Hide();
             }
@@ -387,7 +390,7 @@ namespace TalesWeaver_Assistance
         {
             this.SyncSystemMouseSettingsByActiveState();
 
-            if (!this._cursorOverlayEnabled || this.mCursorForm == null || Form1.mBitmap_Mouse == null)
+            if (!this._cursorOverlayEnabled || this.mCursorForm == null || this.mCursorForm.IsDisposed || Form1.mBitmap_Mouse == null)
             {
                 this.HideCursorOverlay();
                 return;
@@ -408,7 +411,7 @@ namespace TalesWeaver_Assistance
 
         private void UpdateCursorPosition(int x, int y)
         {
-            if (!this._cursorOverlayEnabled || this.mCursorForm == null) return;
+            if (!this._cursorOverlayEnabled || this.mCursorForm == null || this.mCursorForm.IsDisposed) return;
 
             this.mCursorForm.Left = x - 1;
             this.mCursorForm.Top = y - 1;
@@ -459,7 +462,7 @@ namespace TalesWeaver_Assistance
         private void ApplyCursorSettingsFromUi()
         {
             int cursorSize = 0;
-            if (this.textBox_Mouse_Size != null && (!int.TryParse(this.textBox_Mouse_Size.Text, out cursorSize) || cursorSize == 0))
+            if (this.textBox_Mouse_Size != null && (!int.TryParse(this.textBox_Mouse_Size.Text, out cursorSize) || cursorSize <= 0))
             {
                 MessageBox.Show("숫자만 입력 가능합니다.");
                 cursorSize = 40;
@@ -767,7 +770,7 @@ namespace TalesWeaver_Assistance
                 Bitmap previousBitmap = Form1.mBitmap_Mouse;
                 Form1.mBitmap_Mouse = nextBitmap;
 
-                if (this.mIsLoadForm && this.IsFeatureActiveNow() && this.mCursorForm != null)
+                if (this.mIsLoadForm && this.IsFeatureActiveNow() && this.mCursorForm != null && !this.mCursorForm.IsDisposed)
                 {
                     this.mCursorForm.SetBitmap(Form1.mBitmap_Mouse, this.CursorOpacity);
                     this.EnsureCursorOverlayAboveOverlay();
@@ -841,6 +844,7 @@ namespace TalesWeaver_Assistance
         {
             try
             {
+                this.ReleaseCursorClip();
                 using (OpenFileDialog dialog = new OpenFileDialog())
                 {
                     string resxDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resx");
@@ -870,6 +874,10 @@ namespace TalesWeaver_Assistance
             catch (Exception ex)
             {
                 MessageBox.Show("파일을 열 수 없습니다: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Hand);
+            }
+            finally
+            {
+                this.SyncCursorClipState();
             }
         }
 
@@ -912,19 +920,22 @@ namespace TalesWeaver_Assistance
             if (IsSameImagePath(this.CursorImagePath, PRESET_DEFAULT))
             {
                 this.comboBox_CursorPreset.SelectedItem = "기본 커서 (Default)";
+                this.toolTip1?.SetToolTip(this.comboBox_CursorPreset, "기본 제공 커서 프리셋 또는 사용자 커서(Custom)를 선택합니다.");
             }
             else if (IsSameImagePath(this.CursorImagePath, PRESET_YELLOW))
             {
                 this.comboBox_CursorPreset.SelectedItem = "옐로 커서 (Yellow)";
+                this.toolTip1?.SetToolTip(this.comboBox_CursorPreset, "기본 제공 커서 프리셋 또는 사용자 커서(Custom)를 선택합니다.");
             }
             else if (IsSameImagePath(this.CursorImagePath, PRESET_RED))
             {
                 this.comboBox_CursorPreset.SelectedItem = "레드 커서 (Red)";
+                this.toolTip1?.SetToolTip(this.comboBox_CursorPreset, "기본 제공 커서 프리셋 또는 사용자 커서(Custom)를 선택합니다.");
             }
             else
             {
                 this.comboBox_CursorPreset.SelectedItem = "사용자 커서 (Custom)";
-                this.comboBox_CursorPreset.Text = this.CursorImagePath ?? string.Empty;
+                this.toolTip1?.SetToolTip(this.comboBox_CursorPreset, "현재 사용자 커서: " + (this.CursorImagePath ?? string.Empty));
             }
 
             this.SyncBrowseCursorImageButtonState();
