@@ -301,13 +301,13 @@ namespace TalesWeaver_Assistance
             this.button_CursorClip_Enable.UseVisualStyleBackColor = false;
             if (this._cursorClipEnabled)
             {
-                this.button_CursorClip_Enable.Text = "커서 고정: ON";
+                this.button_CursorClip_Enable.Text = "게임 내 커서 고정: ON";
                 this.button_CursorClip_Enable.BackColor = StormyIceTint;
                 this.button_CursorClip_Enable.ForeColor = StormyDarkNavy;
             }
             else
             {
-                this.button_CursorClip_Enable.Text = "커서 고정: OFF";
+                this.button_CursorClip_Enable.Text = "게임 내 커서 고정: OFF";
                 this.button_CursorClip_Enable.BackColor = StormyCardBg;
                 this.button_CursorClip_Enable.ForeColor = StormySteel;
             }
@@ -353,7 +353,7 @@ namespace TalesWeaver_Assistance
             }
             catch (Exception ex)
             {
-                MessageBox.Show("커서 고정 상태 변경 실패: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Hand);
+                MessageBox.Show("게임 내 커서 고정 상태 변경 실패: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Hand);
             }
         }
         #endregion

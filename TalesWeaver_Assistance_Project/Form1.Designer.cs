@@ -266,7 +266,7 @@
             this.button_CursorClip_Enable.Name = "button_CursorClip_Enable";
             this.button_CursorClip_Enable.Size = new global::System.Drawing.Size(300, 26);
             this.button_CursorClip_Enable.TabIndex = 12;
-            this.button_CursorClip_Enable.Text = "커서 고정: OFF";
+            this.button_CursorClip_Enable.Text = "게임 내 커서 고정: OFF";
             this.button_CursorClip_Enable.UseCompatibleTextRendering = true;
             this.button_CursorClip_Enable.UseVisualStyleBackColor = false;
             this.button_CursorClip_Enable.Click += new System.EventHandler(this.button_CursorClip_Enable_Click);
