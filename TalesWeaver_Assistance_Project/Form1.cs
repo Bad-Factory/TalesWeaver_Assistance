@@ -215,7 +215,7 @@ namespace TalesWeaver_Assistance
                 this.label_Skill_AttackRange,
                 this.label_Skill_RangeOpacity,
                 this.label_SpaceToEnter_Duration,
-                this.label_ClockOverlay_Opacity,
+                this.label_Convenience_Opacity,
                 this.label_QuickSlot_Delay
             };
 
@@ -658,6 +658,20 @@ namespace TalesWeaver_Assistance
                     SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
             }
 
+            if (this._ngsxxOverlayForm != null && !this._ngsxxOverlayForm.IsDisposed && this._ngsxxOverlayForm.Visible)
+            {
+                if (!this._ngsxxOverlayForm.IsHandleCreated)
+                {
+                    IntPtr _ = this._ngsxxOverlayForm.Handle;
+                }
+
+                SetWindowPos(
+                    this._ngsxxOverlayForm.Handle,
+                    HWND_TOPMOST,
+                    0, 0, 0, 0,
+                    SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+            }
+
             SetWindowPos(
                 this.mCursorForm.Handle,
                 HWND_TOPMOST,
@@ -792,7 +806,7 @@ namespace TalesWeaver_Assistance
                 string attackColorValue = ColorTranslator.ToHtml(this.Skill_AttackRangeColor);
 
                 string contents = string.Format(
-                    "OnlyWhenTalesWeaverRunning={0}\nSize={1}\nOpacity={2}\nCursor={3}\nSkillEnable_UserRange={4}\nSkillEnable_StraightRange={5}\nSkillEnable_CustomRange={6}\nSkill_RangeColor={7}\nSkill_AttackRangeColor={8}\nSkill_RangeExtension={9}\nSkill_RangeExtensionItem={10}\nSkill_Range={11}\nSkill_AttackRange={12}\nSkill_RangeOpacity={13}\nSpaceToEnter_Enable={14}\nSpaceToEnter_DurationMs={15}\nStartMinimizedToTray={16}\nSkillOverlay_Enable={17}\nSkillOverlay_Hotkey={18}\nClockOverlay_Enable={19}\nClockOverlay_Opacity={20}\nQuickSlot_Enable={21}\nQuickSlot_DelayMs={22}\nQuickSlot_Hotkey={23}\nQuickSlot_Keys={24}\nCursorOverlay_Enable={25}\nClockOverlay_FontSize={26}\nCursorClip_Enable={27}",
+                    "OnlyWhenTalesWeaverRunning={0}\nSize={1}\nOpacity={2}\nCursor={3}\nSkillEnable_UserRange={4}\nSkillEnable_StraightRange={5}\nSkillEnable_CustomRange={6}\nSkill_RangeColor={7}\nSkill_AttackRangeColor={8}\nSkill_RangeExtension={9}\nSkill_RangeExtensionItem={10}\nSkill_Range={11}\nSkill_AttackRange={12}\nSkill_RangeOpacity={13}\nSpaceToEnter_Enable={14}\nSpaceToEnter_DurationMs={15}\nStartMinimizedToTray={16}\nSkillOverlay_Enable={17}\nSkillOverlay_Hotkey={18}\nClockOverlay_Enable={19}\nClockOverlay_Opacity={20}\nQuickSlot_Enable={21}\nQuickSlot_DelayMs={22}\nQuickSlot_Hotkey={23}\nQuickSlot_Keys={24}\nCursorOverlay_Enable={25}\nClockOverlay_FontSize={26}\nCursorClip_Enable={27}\nNgsxOverlay_Enable={28}",
                     new object[]
                     {
                         this._onlyWhenTalesWeaverRunning,
@@ -815,14 +829,15 @@ namespace TalesWeaver_Assistance
                         this._skillOverlayEnabled,
                         (int)this._skillOverlayHotkey,
                         this._clockOverlayEnabled,
-                        this._clockOverlayOpacity,
+                        this._convenienceOverlayOpacity,
                         this._quickSlotEnabled,
                         this._quickSlotDelayMs,
                         (int)this._quickSlotHotkey,
                         this.GetQuickSlotKeysConfigString(),
                         this._cursorOverlayEnabled,
-                        this._clockOverlayFontSizePx,
-                        this._cursorClipEnabled
+                        this._convenienceOverlayFontSizePx,
+                        this._cursorClipEnabled,
+                        this._ngsxxOverlayEnabled
                     });
                 File.WriteAllText(this.configPath, contents);
             }

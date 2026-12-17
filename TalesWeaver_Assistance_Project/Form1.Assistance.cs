@@ -1,15 +1,17 @@
 using Hook;
 using System;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Text;
+using System.IO;
 using System.Windows.Forms;
 
 namespace TalesWeaver_Assistance
 {
     /// <summary>
-    /// Space → Enter 키 치환, 전역 키보드 후크(<see cref="KeyboardHook"/>) 연동 및
-    /// 클라이언트 우측 상단 현재시간 오버레이를 담당하는 <see cref="Form1"/> 부분 클래스입니다.
+    /// Space → Enter 키 치환, 전역 키보드 후크(<see cref="KeyboardHook"/>) 연동,
+    /// 클라이언트 우측 상단 현재시간 오버레이 및 NGS-X 동작확인 오버레이를 담당하는 <see cref="Form1"/> 부분 클래스입니다.
     /// </summary>
     public partial class Form1
     {
@@ -35,19 +37,22 @@ namespace TalesWeaver_Assistance
         private const int CLOCK_OFFSET_RIGHT_X = 257;
         /// <summary>대상 게임 클라이언트 화면 상단에서 아래로 내려오는 Y 오프셋(px)</summary>
         private const int CLOCK_OFFSET_TOP_Y = 13;
-        /// <summary>현재시간 오버레이 위치 및 시각 갱신 타이머 주기(ms)</summary>
+        /// <summary>편의 기능 오버레이 위치 및 상태 갱신 타이머 주기(ms)</summary>
         private const int CLOCK_TIMER_INTERVAL_MS = 250;
 
         /// <summary>현재시간 오버레이 활성화 여부(기본값: true)</summary>
         private bool _clockOverlayEnabled = true;
-        /// <summary>현재시간 오버레이 투명도(0 ~ 100%, 0이면 숨김)</summary>
-        private int _clockOverlayOpacity = 100;
-        /// <summary>현재시간 오버레이 글꼴 기본 크기(px)</summary>
-        private const int DEFAULT_CLOCK_OVERLAY_FONT_SIZE_PX = 17;
-        /// <summary>현재시간 오버레이 글꼴 크기 옵션(px)</summary>
-        private static readonly int[] ClockOverlayFontSizeOptionsPx = { 15, 17, 19, 21, 23 };
-        /// <summary>현재시간 오버레이 글꼴 크기(px)</summary>
-        private int _clockOverlayFontSizePx = DEFAULT_CLOCK_OVERLAY_FONT_SIZE_PX;
+        /// <summary>NGS-X 동작확인 오버레이 활성화 여부(기본값: true)</summary>
+        private bool _ngsxxOverlayEnabled = true;
+        /// <summary>편의 기능 오버레이 공용 투명도(0 ~ 100%, 0이면 숨김)</summary>
+        private int _convenienceOverlayOpacity = 100;
+        /// <summary>편의 기능 오버레이 글꼴 기본 크기(px)</summary>
+        private const int DEFAULT_CONVENIENCE_OVERLAY_FONT_SIZE_PX = 17;
+        /// <summary>편의 기능 오버레이 글꼴 크기 옵션(px)</summary>
+        private static readonly int[] ConvenienceOverlayFontSizeOptionsPx = { 15, 17, 19, 21, 23 };
+        /// <summary>편의 기능 오버레이 공용 글꼴 크기(px)</summary>
+        private int _convenienceOverlayFontSizePx = DEFAULT_CONVENIENCE_OVERLAY_FONT_SIZE_PX;
+
         /// <summary>마우스 클릭 투과 및 비활성 표시를 지원하는 현재시간 오버레이 GDI 폼</summary>
         private GdiForm _clockOverlayForm;
         /// <summary>현재시간 문자열 및 게임 창 기준 위치를 주기적으로 갱신하는 타이머</summary>
@@ -56,11 +61,41 @@ namespace TalesWeaver_Assistance
         private string _lastRenderedClockText = string.Empty;
         /// <summary>불필요한 창 이동을 방지하기 위한 마지막 적용 오버레이 좌표 캐시</summary>
         private Point _lastClockLocation = new Point(int.MinValue, int.MinValue);
+
+        /// <summary>NGS-X 동작확인 오버레이 너비(px)</summary>
+        private const int NGSX_OVERLAY_WIDTH = 310;
+        /// <summary>NGS-X 동작확인 오버레이 행 높이(px)</summary>
+        private const int NGSX_OVERLAY_ROW_HEIGHT = 34;
+        /// <summary>NGS-X 동작확인 오버레이 작업표시줄 상단 여백(px)</summary>
+        private const int NGSX_OVERLAY_MARGIN_BOTTOM = 8;
+        /// <summary>NGS-X 동작확인 오버레이 우측 여백(px)</summary>
+        private const int NGSX_OVERLAY_MARGIN_RIGHT = 12;
+        /// <summary>TalesWeaver 미포커스 상태 유지 후 오버레이를 표시할 대기 시간(ms, 5초)</summary>
+        private const int NGSX_UNFOCUSED_DELAY_MS = 5000;
+        /// <summary>감시 대상 프로세스 1 (확장자 제외 프로세스명)</summary>
+        private const string NGSX_PROC_INPHASE = "InphaseNXD";
+        /// <summary>감시 대상 프로세스 2 (확장자 제외 프로세스명)</summary>
+        private const string NGSX_PROC_GRAP = "grap-core64";
+
+        /// <summary>마우스 클릭 투과 및 비활성 표시를 지원하는 NGS-X 동작확인 오버레이 GDI 폼</summary>
+        private GdiForm _ngsxxOverlayForm;
+        /// <summary>TalesWeaver 포커스가 해제된 시점의 Tick(포커스 상태일 때는 0)</summary>
+        private long _talesWeaverUnfocusedSinceTick = 0;
+        /// <summary>불필요한 비트맵 재생성을 방지하기 위한 마지막 NGS-X 상태 키 캐시</summary>
+        private string _lastRenderedNgsxStateKey = string.Empty;
+        /// <summary>불필요한 창 이동을 방지하기 위한 마지막 NGS-X 오버레이 좌표 캐시</summary>
+        private Point _lastNgsxLocation = new Point(int.MinValue, int.MinValue);
+        /// <summary>InphaseNXD.exe 아이콘 캐시</summary>
+        private Icon _inphaseIconCache;
+        /// <summary>grap-core64.aes 아이콘 캐시</summary>
+        private Icon _grapIconCache;
+        /// <summary>아이콘 조회 완료 여부 플래그</summary>
+        private bool _ngsxxIconsLoaded = false;
         #endregion
 
         #region [2. 편의 기능 모듈 초기화, 설정 동기화 및 리소스 해제]
         /// <summary>
-        /// 편의 기능 모듈(Space → Enter 치환 및 현재시간 오버레이)의 런타임 필드 기본값을 초기화합니다.
+        /// 편의 기능 모듈(Space → Enter 치환, 현재시간 오버레이, NGS-X 동작확인 오버레이)의 런타임 필드 기본값을 초기화합니다.
         /// </summary>
         private void InitializeConvenienceModule()
         {
@@ -69,22 +104,29 @@ namespace TalesWeaver_Assistance
             this._spaceAsEnterUntilTick = 0;
             this._activeQuickSlotDownKey = Keys.None;
             this._clockOverlayEnabled = true;
-            this._clockOverlayOpacity = 100;
-            this._clockOverlayFontSizePx = DEFAULT_CLOCK_OVERLAY_FONT_SIZE_PX;
+            this._ngsxxOverlayEnabled = true;
+            this._convenienceOverlayOpacity = 100;
+            this._convenienceOverlayFontSizePx = DEFAULT_CONVENIENCE_OVERLAY_FONT_SIZE_PX;
             this._lastRenderedClockText = string.Empty;
             this._lastClockLocation = new Point(int.MinValue, int.MinValue);
+            this._talesWeaverUnfocusedSinceTick = 0;
+            this._lastRenderedNgsxStateKey = string.Empty;
+            this._lastNgsxLocation = new Point(int.MinValue, int.MinValue);
         }
 
         /// <summary>
-        /// <see cref="Form1_Load"/> 시 편의 기능 관련 UI 컨트롤 상태를 동기화하고 현재시간 오버레이 및 타이머를 시작합니다.
+        /// <see cref="Form1_Load"/> 시 편의 기능 관련 UI 컨트롤 상태를 동기화하고 오버레이 및 타이머를 시작합니다.
         /// </summary>
         private void InitConvenienceUiOnLoad()
         {
+            this.EnsureNgsxProcessIconsLoaded();
             this.SyncConvenienceUiControls();
             this.EnsureKeyboardHookStarted();
             this.EnsureClockOverlayCreated();
+            this.EnsureNgsxOverlayCreated();
             this.StartClockOverlayTimer();
             this.SyncClockOverlayState(forceRedraw: true);
+            this.SyncNgsxOverlayState(forceRedraw: true);
         }
 
         /// <summary>
@@ -92,15 +134,18 @@ namespace TalesWeaver_Assistance
         /// </summary>
         private void InitConvenienceUiOnShown()
         {
+            this.EnsureNgsxProcessIconsLoaded();
             this.SyncConvenienceUiControls();
             this.EnsureKeyboardHookStarted();
             this.EnsureClockOverlayCreated();
+            this.EnsureNgsxOverlayCreated();
             this.StartClockOverlayTimer();
             this.SyncClockOverlayState(forceRedraw: true);
+            this.SyncNgsxOverlayState(forceRedraw: true);
         }
 
         /// <summary>
-        /// Space → Enter 치환 및 현재시간 오버레이 UI 컨트롤의 값과 활성 상태를 동기화합니다.
+        /// 편의 기능 UI 컨트롤의 값과 활성 상태를 동기화합니다.
         /// </summary>
         private void SyncConvenienceUiControls()
         {
@@ -117,44 +162,38 @@ namespace TalesWeaver_Assistance
             {
                 this.checkBox_ClockOverlay_Enable.Checked = this._clockOverlayEnabled;
             }
-            if (this.trackBar_ClockOverlay_Opacity != null)
+            if (this.checkBox_NgsxOverlay_Enable != null)
             {
-                this.trackBar_ClockOverlay_Opacity.Value = Math.Max(
-                    this.trackBar_ClockOverlay_Opacity.Minimum,
-                    Math.Min(this.trackBar_ClockOverlay_Opacity.Maximum, this._clockOverlayOpacity));
-                this.trackBar_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
+                this.checkBox_NgsxOverlay_Enable.Checked = this._ngsxxOverlayEnabled;
             }
-            if (this.label_ClockOverlay_Opacity != null)
+
+            bool anyOverlayEnabled = this._clockOverlayEnabled || this._ngsxxOverlayEnabled;
+
+            if (this.trackBar_Convenience_Opacity != null)
             {
-                this.label_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
+                this.trackBar_Convenience_Opacity.Value = Math.Max(
+                    this.trackBar_Convenience_Opacity.Minimum,
+                    Math.Min(this.trackBar_Convenience_Opacity.Maximum, this._convenienceOverlayOpacity));
+                this.trackBar_Convenience_Opacity.Enabled = anyOverlayEnabled;
             }
+            if (this.label_Convenience_Opacity != null)
             {
-                this.checkBox_ClockOverlay_Enable.Checked = this._clockOverlayEnabled;
+                this.label_Convenience_Opacity.Enabled = anyOverlayEnabled;
             }
-            if (this.trackBar_ClockOverlay_Opacity != null)
+
+            this.SyncConvenienceOverlayFontSizeComboBox();
+            if (this.comboBox_Convenience_FontSize != null)
             {
-                this.trackBar_ClockOverlay_Opacity.Value = Math.Max(
-                    this.trackBar_ClockOverlay_Opacity.Minimum,
-                    Math.Min(this.trackBar_ClockOverlay_Opacity.Maximum, this._clockOverlayOpacity));
-                this.trackBar_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
+                this.comboBox_Convenience_FontSize.Enabled = anyOverlayEnabled;
             }
-            if (this.label_ClockOverlay_Opacity != null)
+            if (this.label_Convenience_FontSize != null)
             {
-                this.label_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
-            }
-            this.SyncClockOverlayFontSizeComboBox();
-            if (this.comboBox_ClockOverlay_FontSize != null)
-            {
-                this.comboBox_ClockOverlay_FontSize.Enabled = this._clockOverlayEnabled;
-            }
-            if (this.label_ClockOverlay_FontSize != null)
-            {
-                this.label_ClockOverlay_FontSize.Enabled = this._clockOverlayEnabled;
+                this.label_Convenience_FontSize.Enabled = anyOverlayEnabled;
             }
         }
 
         /// <summary>
-        /// UI에 입력된 키 치환 유지 시간 및 현재시간 오버레이 설정값을 검증하고 즉시 적용합니다.
+        /// UI에 입력된 편의 기능 설정값을 검증하고 즉시 적용합니다.
         /// </summary>
         private void ApplyConvenienceSettingsFromUi()
         {
@@ -182,58 +221,48 @@ namespace TalesWeaver_Assistance
                 this._clockOverlayEnabled = this.checkBox_ClockOverlay_Enable.Checked;
             }
 
-            if (this.trackBar_ClockOverlay_Opacity != null)
+            if (this.checkBox_NgsxOverlay_Enable != null)
             {
-                this._clockOverlayOpacity = this.trackBar_ClockOverlay_Opacity.Value;
-                this.trackBar_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
+                this._ngsxxOverlayEnabled = this.checkBox_NgsxOverlay_Enable.Checked;
             }
 
-            if (this.label_ClockOverlay_Opacity != null)
+            bool anyOverlayEnabled = this._clockOverlayEnabled || this._ngsxxOverlayEnabled;
+
+            if (this.trackBar_Convenience_Opacity != null)
             {
-                this.label_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
+                this._convenienceOverlayOpacity = this.trackBar_Convenience_Opacity.Value;
+                this.trackBar_Convenience_Opacity.Enabled = anyOverlayEnabled;
+            }
+
+            if (this.label_Convenience_Opacity != null)
+            {
+                this.label_Convenience_Opacity.Enabled = anyOverlayEnabled;
             }
 
             if (!this._spaceToEnterEnabled)
             {
                 this.ResetSpaceToEnterTimer();
             }
-            if (this.checkBox_ClockOverlay_Enable != null)
+
+            if (this.comboBox_Convenience_FontSize != null)
             {
-                this._clockOverlayEnabled = this.checkBox_ClockOverlay_Enable.Checked;
+                this._convenienceOverlayFontSizePx = ParseConvenienceOverlayFontSizeFromComboBox();
+                this.comboBox_Convenience_FontSize.Enabled = anyOverlayEnabled;
             }
 
-            if (this.trackBar_ClockOverlay_Opacity != null)
+            if (this.label_Convenience_FontSize != null)
             {
-                this._clockOverlayOpacity = this.trackBar_ClockOverlay_Opacity.Value;
-                this.trackBar_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
-            }
-
-            if (this.label_ClockOverlay_Opacity != null)
-            {
-                this.label_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
-            }
-
-            if (this.comboBox_ClockOverlay_FontSize != null)
-            {
-                this._clockOverlayFontSizePx = ParseClockOverlayFontSizeFromComboBox();
-                this.comboBox_ClockOverlay_FontSize.Enabled = this._clockOverlayEnabled;
-            }
-
-            if (this.label_ClockOverlay_FontSize != null)
-            {
-                this.label_ClockOverlay_FontSize.Enabled = this._clockOverlayEnabled;
+                this.label_Convenience_FontSize.Enabled = anyOverlayEnabled;
             }
 
             this.ApplyQuickSlotSettingsFromUi();
             this.SyncClockOverlayState(forceRedraw: true);
+            this.SyncNgsxOverlayState(forceRedraw: true);
         }
 
         /// <summary>
         /// INI 설정 파일의 키-값 쌍이 편의 기능 항목에 해당하면 파싱하여 필드에 반영합니다.
         /// </summary>
-        /// <param name="key">INI 설정 키 이름</param>
-        /// <param name="value">INI 설정 문자열 값</param>
-        /// <returns>편의 기능 설정 항목으로 처리되었으면 <c>true</c>, 아니면 <c>false</c></returns>
         private bool TryLoadConvenienceSetting(string key, string value)
         {
             if (key == "SpaceToEnter_Enable" && bool.TryParse(value, out bool parsedSpaceToEnterEnable))
@@ -251,14 +280,19 @@ namespace TalesWeaver_Assistance
                 this._clockOverlayEnabled = parsedClockEnable;
                 return true;
             }
-            if (key == "ClockOverlay_Opacity" && int.TryParse(value, out int parsedClockOpacity))
+            if (key == "NgsxOverlay_Enable" && bool.TryParse(value, out bool parsedNgsxEnable))
             {
-                this._clockOverlayOpacity = parsedClockOpacity;
+                this._ngsxxOverlayEnabled = parsedNgsxEnable;
                 return true;
             }
-            if (key == "ClockOverlay_FontSize" && int.TryParse(value, out int parsedClockFontSizePx))
+            if ((key == "Convenience_Opacity" || key == "ClockOverlay_Opacity") && int.TryParse(value, out int parsedOpacity))
             {
-                this._clockOverlayFontSizePx = parsedClockFontSizePx;
+                this._convenienceOverlayOpacity = parsedOpacity;
+                return true;
+            }
+            if ((key == "Convenience_FontSize" || key == "ClockOverlay_FontSize") && int.TryParse(value, out int parsedFontSizePx))
+            {
+                this._convenienceOverlayFontSizePx = parsedFontSizePx;
                 return true;
             }
             return false;
@@ -271,10 +305,10 @@ namespace TalesWeaver_Assistance
         {
             if (this._spaceToEnterDurationMs < 0) this._spaceToEnterDurationMs = 200;
             if (this._spaceToEnterDurationMs > MAX_SPACE_TO_ENTER_DURATION_MS) this._spaceToEnterDurationMs = MAX_SPACE_TO_ENTER_DURATION_MS;
-            if (this._clockOverlayOpacity < 0) this._clockOverlayOpacity = 0;
-            if (this._clockOverlayOpacity > 100) this._clockOverlayOpacity = 100;
-            if (this._clockOverlayFontSizePx < 0) this._clockOverlayFontSizePx = 12;
-            if (this._clockOverlayFontSizePx > 23) this._clockOverlayFontSizePx = 23;
+            if (this._convenienceOverlayOpacity < 0) this._convenienceOverlayOpacity = 0;
+            if (this._convenienceOverlayOpacity > 100) this._convenienceOverlayOpacity = 100;
+            if (this._convenienceOverlayFontSizePx < 12) this._convenienceOverlayFontSizePx = 12;
+            if (this._convenienceOverlayFontSizePx > 26) this._convenienceOverlayFontSizePx = 26;
         }
 
         /// <summary>
@@ -289,20 +323,19 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 편의 기능 모듈에서 사용 중인 <see cref="KeyboardHook"/>, 타이머 및 오버레이 폼 리소스를 일괄 정리합니다.
+        /// 편의 기능 모듈에서 사용 중인 <see cref="KeyboardHook"/>, 타이머 및 오버레이 폼·아이콘 리소스를 일괄 정리합니다.
         /// </summary>
         private void DisposeConvenienceModule()
         {
             this.ResetSpaceToEnterTimer();
             this.StopKeyboardHook();
             this.DisposeClockOverlay();
+            this.DisposeNgsxOverlay();
+            this.DisposeNgsxProcessIcons();
         }
         #endregion
 
         #region [3. 편의 기능 UI 이벤트 핸들러]
-        /// <summary>
-        /// 'Space → Enter 치환 (1~5 키) 기능 사용' 체크박스 변경 시 기능 활성 여부와 유지 시간 입력창, 만료 타이머를 동기화합니다.
-        /// </summary>
         private void checkBox_SpaceToEnter_Enable_CheckedChanged(object sender, EventArgs e)
         {
             if (this.checkBox_SpaceToEnter_Enable == null) return;
@@ -320,89 +353,104 @@ namespace TalesWeaver_Assistance
             }
         }
 
-        /// <summary>
-        /// '현재시간 오버레이 표시' 체크박스 변경 시 투명도 컨트롤 활성 상태와 오버레이 표시를 동기화합니다.
-        /// </summary>
         private void checkBox_ClockOverlay_Enable_CheckedChanged(object sender, EventArgs e)
         {
             if (this.checkBox_ClockOverlay_Enable == null) return;
 
             this._clockOverlayEnabled = this.checkBox_ClockOverlay_Enable.Checked;
+            this.SyncSharedConvenienceControlEnabledState();
+            this.SyncClockOverlayState(forceRedraw: true);
+        }
 
-            if (this.trackBar_ClockOverlay_Opacity != null)
+        private void checkBox_NgsxOverlay_Enable_CheckedChanged(object sender, EventArgs e)
+        {
+            if (this.checkBox_NgsxOverlay_Enable == null) return;
+
+            this._ngsxxOverlayEnabled = this.checkBox_NgsxOverlay_Enable.Checked;
+            this.SyncSharedConvenienceControlEnabledState();
+            this.SyncNgsxOverlayState(forceRedraw: true);
+        }
+
+        private void SyncSharedConvenienceControlEnabledState()
+        {
+            bool anyOverlayEnabled = this._clockOverlayEnabled || this._ngsxxOverlayEnabled;
+
+            if (this.trackBar_Convenience_Opacity != null)
             {
-                this.trackBar_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
+                this.trackBar_Convenience_Opacity.Enabled = anyOverlayEnabled;
             }
-            if (this.label_ClockOverlay_Opacity != null)
+            if (this.label_Convenience_Opacity != null)
             {
-                this.label_ClockOverlay_Opacity.Enabled = this._clockOverlayEnabled;
+                this.label_Convenience_Opacity.Enabled = anyOverlayEnabled;
             }
-
-            this.SyncClockOverlayState(forceRedraw: true);
+            if (this.comboBox_Convenience_FontSize != null)
+            {
+                this.comboBox_Convenience_FontSize.Enabled = anyOverlayEnabled;
+            }
+            if (this.label_Convenience_FontSize != null)
+            {
+                this.label_Convenience_FontSize.Enabled = anyOverlayEnabled;
+            }
         }
 
-        /// <summary>
-        /// 현재시간 오버레이 투명도 트랙바 스크롤 시 변경된 불투명도를 오버레이에 즉시 반영합니다.
-        /// </summary>
-        private void trackBar_ClockOverlay_Opacity_Scroll(object sender, EventArgs e)
+        private void trackBar_Convenience_Opacity_Scroll(object sender, EventArgs e)
         {
-            if (this.trackBar_ClockOverlay_Opacity == null) return;
+            if (this.trackBar_Convenience_Opacity == null) return;
 
-            this._clockOverlayOpacity = this.trackBar_ClockOverlay_Opacity.Value;
+            this._convenienceOverlayOpacity = this.trackBar_Convenience_Opacity.Value;
             this.SyncClockOverlayState(forceRedraw: true);
+            this.SyncNgsxOverlayState(forceRedraw: true);
         }
 
-        private void comboBox_ClockOverlay_FontSize_SelectedIndexChanged(object sender, EventArgs e)
+        private void comboBox_Convenience_FontSize_SelectedIndexChanged(object sender, EventArgs e)
         {
-            if (this.comboBox_ClockOverlay_FontSize == null) return;
+            if (this.comboBox_Convenience_FontSize == null) return;
 
-            this._clockOverlayFontSizePx = ParseClockOverlayFontSizeFromComboBox();
+            this._convenienceOverlayFontSizePx = ParseConvenienceOverlayFontSizeFromComboBox();
             this.SyncClockOverlayState(forceRedraw: true);
+            this.SyncNgsxOverlayState(forceRedraw: true);
         }
 
-        private void SyncClockOverlayFontSizeComboBox()
+        private void SyncConvenienceOverlayFontSizeComboBox()
         {
-            if (this.comboBox_ClockOverlay_FontSize == null) return;
+            if (this.comboBox_Convenience_FontSize == null) return;
 
-            int targetSize = NormalizeClockOverlayFontSizePx(this._clockOverlayFontSizePx);
-            int matchedIndex = Array.IndexOf(ClockOverlayFontSizeOptionsPx, targetSize);
+            int targetSize = NormalizeConvenienceOverlayFontSizePx(this._convenienceOverlayFontSizePx);
+            int matchedIndex = Array.IndexOf(ConvenienceOverlayFontSizeOptionsPx, targetSize);
             if (matchedIndex < 0)
             {
-                matchedIndex = Array.IndexOf(ClockOverlayFontSizeOptionsPx, DEFAULT_CLOCK_OVERLAY_FONT_SIZE_PX);
+                matchedIndex = Array.IndexOf(ConvenienceOverlayFontSizeOptionsPx, DEFAULT_CONVENIENCE_OVERLAY_FONT_SIZE_PX);
             }
 
-            if (matchedIndex >= 0 && this.comboBox_ClockOverlay_FontSize.SelectedIndex != matchedIndex)
+            if (matchedIndex >= 0 && this.comboBox_Convenience_FontSize.SelectedIndex != matchedIndex)
             {
-                this.comboBox_ClockOverlay_FontSize.SelectedIndex = matchedIndex;
+                this.comboBox_Convenience_FontSize.SelectedIndex = matchedIndex;
             }
         }
 
-        private int ParseClockOverlayFontSizeFromComboBox()
+        private int ParseConvenienceOverlayFontSizeFromComboBox()
         {
-            if (this.comboBox_ClockOverlay_FontSize == null || this.comboBox_ClockOverlay_FontSize.SelectedIndex < 0)
+            if (this.comboBox_Convenience_FontSize == null || this.comboBox_Convenience_FontSize.SelectedIndex < 0)
             {
-                return DEFAULT_CLOCK_OVERLAY_FONT_SIZE_PX;
+                return DEFAULT_CONVENIENCE_OVERLAY_FONT_SIZE_PX;
             }
 
-            int idx = this.comboBox_ClockOverlay_FontSize.SelectedIndex;
-            if (idx >= 0 && idx < ClockOverlayFontSizeOptionsPx.Length)
+            int idx = this.comboBox_Convenience_FontSize.SelectedIndex;
+            if (idx >= 0 && idx < ConvenienceOverlayFontSizeOptionsPx.Length)
             {
-                return ClockOverlayFontSizeOptionsPx[idx];
+                return ConvenienceOverlayFontSizeOptionsPx[idx];
             }
 
-            return DEFAULT_CLOCK_OVERLAY_FONT_SIZE_PX;
+            return DEFAULT_CONVENIENCE_OVERLAY_FONT_SIZE_PX;
         }
 
-        private static int NormalizeClockOverlayFontSizePx(int fontSizePx)
+        private static int NormalizeConvenienceOverlayFontSizePx(int fontSizePx)
         {
             return Math.Max(12, Math.Min(26, fontSizePx));
         }
         #endregion
 
-        #region [4. 현재시간 오버레이 렌더링 및 위치 제어]
-        /// <summary>
-        /// 마우스 클릭 투과용 <see cref="GdiForm"/> 기반 현재시간 오버레이 인스턴스가 유효하지 않으면 새로 생성하고 핸들을 초기화합니다.
-        /// </summary>
+        #region [4. 현재시간 오버레이 및 NGS-X 동작확인 오버레이 렌더링·위치 제어]
         private void EnsureClockOverlayCreated()
         {
             if (this._clockOverlayForm != null && !this._clockOverlayForm.IsDisposed)
@@ -420,9 +468,6 @@ namespace TalesWeaver_Assistance
             }
         }
 
-        /// <summary>
-        /// 현재시간 오버레이의 시각 및 위치를 주기적으로 갱신하는 UI 타이머를 시작합니다.
-        /// </summary>
         private void StartClockOverlayTimer()
         {
             if (this._clockOverlayTimer != null) return;
@@ -435,23 +480,17 @@ namespace TalesWeaver_Assistance
             this._clockOverlayTimer.Start();
         }
 
-        /// <summary>
-        /// 타이머 틱마다 현재시간 오버레이의 표시 여부, 좌표 및 현재 시각을 동기화합니다.
-        /// </summary>
         private void ClockOverlayTimer_Tick(object sender, EventArgs e)
         {
             this.SyncClockOverlayState(forceRedraw: false);
+            this.SyncNgsxOverlayState(forceRedraw: false);
         }
 
-        /// <summary>
-        /// 기능 활성 조건, 게임 창 위치, 현재 시각 문자열 및 투명도에 따라 현재시간 오버레이를 갱신하거나 숨깁니다.
-        /// </summary>
-        /// <param name="forceRedraw">캐시와 무관하게 비트맵 및 창 상태를 강제로 다시 그릴지 여부</param>
         private void SyncClockOverlayState(bool forceRedraw)
         {
             if (this.IsDisposed) return;
 
-            if (!this._clockOverlayEnabled || this._clockOverlayOpacity <= 0 || !this.IsFeatureActiveNow())
+            if (!this._clockOverlayEnabled || this._convenienceOverlayOpacity <= 0 || !this.IsFeatureActiveNow())
             {
                 this.HideClockOverlay();
                 return;
@@ -480,8 +519,8 @@ namespace TalesWeaver_Assistance
 
                 if (forceRedraw || textChanged || !this._clockOverlayForm.IsHandleCreated)
                 {
-                    byte alphaByte = (byte)Math.Max(0, Math.Min(255, (int)Math.Round(this._clockOverlayOpacity / 100.0 * 255.0)));
-                    using (Bitmap bmp = CreateClockOverlayBitmap(currentTimeText, this._clockOverlayFontSizePx))
+                    byte alphaByte = (byte)Math.Max(0, Math.Min(255, (int)Math.Round(this._convenienceOverlayOpacity / 100.0 * 255.0)));
+                    using (Bitmap bmp = CreateClockOverlayBitmap(currentTimeText, this._convenienceOverlayFontSizePx))
                     {
                         this._clockOverlayForm.SetBitmap(bmp, alphaByte);
                     }
@@ -506,12 +545,6 @@ namespace TalesWeaver_Assistance
             this.EnsureCursorOverlayAboveOverlay();
         }
 
-        /// <summary>
-        /// 대상 게임 클라이언트 영역 우측 상단 기준(우측 끝에서 X -257px, 상단에서 Y +13px)의 화면 좌표를 계산합니다.
-        /// 게임 창을 찾지 못하면 주 모니터 우측 상단을 기준으로 좌표를 반환합니다.
-        /// </summary>
-        /// <param name="location">계산된 오버레이 좌상단 스크린 좌표</param>
-        /// <returns>좌표 계산 성공 여부</returns>
         private bool TryGetClockOverlayLocation(out Point location)
         {
             location = Point.Empty;
@@ -543,17 +576,11 @@ namespace TalesWeaver_Assistance
             return true;
         }
 
-        /// <summary>
-        /// 둥근 모서리, 이중 외곽선(검정 + 연보라 #B5A6F7), 현재 시각 텍스트가 렌더링된 32bpp ARGB 비트맵(220x40)을 생성합니다.
-        /// </summary>
-        /// <param name="timeText">오버레이 중앙에 표시할 시각 문자열</param>
-        /// <param name="fontSize">시각 텍스트의 글꼴 크기</param>
-        /// <returns>생성된 32bpp ARGB 비트맵 (호출 측에서 Dispose 필요)</returns>
         private static Bitmap CreateClockOverlayBitmap(string timeText, int fontSizePx)
         {
-            const float cornerRadius = 8f;       // 바깥 모서리 둥근 정도(px)
-            const float outerBorderWidth = 1.5f; // 바깥쪽 검정 외곽선 두께(px)
-            const float innerBorderWidth = 1.5f; // 안쪽 #B5A6F7 외곽선 두께(px)
+            const float cornerRadius = 8f;
+            const float outerBorderWidth = 1.5f;
+            const float innerBorderWidth = 1.5f;
 
             Bitmap bmp = new Bitmap(CLOCK_OVERLAY_WIDTH, CLOCK_OVERLAY_HEIGHT, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
             using (Graphics g = Graphics.FromImage(bmp))
@@ -562,7 +589,6 @@ namespace TalesWeaver_Assistance
                 g.SmoothingMode = SmoothingMode.AntiAlias;
                 g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
 
-                // 1) 바깥쪽 검정 외곽선 렌더링
                 float halfOuter = outerBorderWidth / 2f;
                 RectangleF outerRect = new RectangleF(
                     halfOuter,
@@ -576,7 +602,6 @@ namespace TalesWeaver_Assistance
                     g.DrawPath(outerBorderPen, outerPath);
                 }
 
-                // 2) 안쪽 반투명 어두운 배경 및 연보라(#B5A6F7) 테두리 렌더링
                 float innerInset = outerBorderWidth + (innerBorderWidth / 2f);
                 float innerRadius = Math.Max(0f, cornerRadius - outerBorderWidth);
                 RectangleF innerRect = new RectangleF(
@@ -593,8 +618,7 @@ namespace TalesWeaver_Assistance
                     g.DrawPath(innerBorderPen, innerPath);
                 }
 
-                // 3) 현재 시각 문자열 중앙 정렬 렌더링
-                int safeFontSizePx = NormalizeClockOverlayFontSizePx(fontSizePx);
+                int safeFontSizePx = NormalizeConvenienceOverlayFontSizePx(fontSizePx);
                 using (Font font = new Font("Consolas", safeFontSizePx, FontStyle.Bold, GraphicsUnit.Pixel))
                 using (SolidBrush textBrush = new SolidBrush(Color.White))
                 using (StringFormat sf = new StringFormat
@@ -609,12 +633,366 @@ namespace TalesWeaver_Assistance
             return bmp;
         }
 
-        /// <summary>
-        /// 지정한 경계 사각형과 모서리 반지름을 기반으로 둥근 직사각형 GraphicsPath를 생성합니다.
-        /// </summary>
-        /// <param name="bounds">경계 사각형 영역</param>
-        /// <param name="radius">모서리 둥근 반지름(px)</param>
-        /// <returns>닫힌 둥근 직사각형 경로</returns>
+        private void EnsureNgsxOverlayCreated()
+        {
+            if (this._ngsxxOverlayForm != null && !this._ngsxxOverlayForm.IsDisposed)
+            {
+                return;
+            }
+
+            int overlayHeight = GetNgsxOverlayHeight(this._convenienceOverlayFontSizePx);
+            this._ngsxxOverlayForm = new GdiForm
+            {
+                Size = new Size(NGSX_OVERLAY_WIDTH, overlayHeight)
+            };
+            if (!this._ngsxxOverlayForm.IsHandleCreated)
+            {
+                IntPtr _ = this._ngsxxOverlayForm.Handle;
+            }
+        }
+
+        private static int GetNgsxOverlayHeight(int fontSizePx)
+        {
+            int safeFont = NormalizeConvenienceOverlayFontSizePx(fontSizePx);
+            int rowHeight = Math.Max(NGSX_OVERLAY_ROW_HEIGHT, safeFont + 16);
+            return (rowHeight * 2) + 12;
+        }
+
+        private void EnsureNgsxProcessIconsLoaded()
+        {
+            if (this._ngsxxIconsLoaded) return;
+            this._ngsxxIconsLoaded = true;
+
+            try
+            {
+                Process[] inphaseProcs = Process.GetProcessesByName(NGSX_PROC_INPHASE);
+                try
+                {
+                    for (int i = 0; i < inphaseProcs.Length; i++)
+                    {
+                        try
+                        {
+                            string fileName = inphaseProcs[i].MainModule?.FileName;
+                            if (!string.IsNullOrEmpty(fileName) && File.Exists(fileName))
+                            {
+                                this._inphaseIconCache = Icon.ExtractAssociatedIcon(fileName);
+                                break;
+                            }
+                        }
+                        catch
+                        {
+                        }
+                    }
+                }
+                finally
+                {
+                    for (int i = 0; i < inphaseProcs.Length; i++)
+                    {
+                        inphaseProcs[i].Dispose();
+                    }
+                }
+
+                string defaultGrapPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "grap-core64.aes");
+                if (File.Exists(defaultGrapPath))
+                {
+                    this._grapIconCache = Icon.ExtractAssociatedIcon(defaultGrapPath);
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        private static bool IsProcessRunningByName(string processNameWithoutExt, out string resolvedExePath)
+        {
+            resolvedExePath = null;
+            try
+            {
+                Process[] procs = Process.GetProcessesByName(processNameWithoutExt);
+                try
+                {
+                    if (procs.Length == 0) return false;
+
+                    for (int i = 0; i < procs.Length; i++)
+                    {
+                        try
+                        {
+                            string exePath = procs[i].MainModule?.FileName;
+                            if (!string.IsNullOrEmpty(exePath))
+                            {
+                                resolvedExePath = exePath;
+                                break;
+                            }
+                        }
+                        catch
+                        {
+                        }
+                    }
+
+                    return true;
+                }
+                finally
+                {
+                    for (int i = 0; i < procs.Length; i++)
+                    {
+                        procs[i].Dispose();
+                    }
+                }
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private void UpdateNgsxIconIfNeeded(ref Icon cachedIcon, string exePath)
+        {
+            if (cachedIcon != null || string.IsNullOrEmpty(exePath) || !File.Exists(exePath))
+            {
+                return;
+            }
+
+            try
+            {
+                cachedIcon = Icon.ExtractAssociatedIcon(exePath);
+            }
+            catch
+            {
+            }
+        }
+
+        private bool ShouldShowNgsxOverlayNow()
+        {
+            if (!this._ngsxxOverlayEnabled || this._convenienceOverlayOpacity <= 0)
+            {
+                this._talesWeaverUnfocusedSinceTick = 0;
+                return false;
+            }
+
+            // TalesWeaver(InphaseNXD) 포커스 여부 추적
+            if (this.IsTargetProcessFocused())
+            {
+                this._talesWeaverUnfocusedSinceTick = 0;
+                return false;
+            }
+
+            long nowTick = GetSafeTickCount64();
+            if (this._talesWeaverUnfocusedSinceTick == 0)
+            {
+                this._talesWeaverUnfocusedSinceTick = nowTick;
+            }
+
+            // 포커스가 잡혀있지 않은 상태가 5초 이상 지속되어야 함
+            if ((nowTick - this._talesWeaverUnfocusedSinceTick) < NGSX_UNFOCUSED_DELAY_MS)
+            {
+                return false;
+            }
+
+            // 지정된 프로세스가 모두 미동작 시 출력하지 않음
+            bool isInphaseRunning = IsProcessRunningByName(NGSX_PROC_INPHASE, out _);
+            bool isGrapRunning = IsProcessRunningByName(NGSX_PROC_GRAP, out _);
+            return isInphaseRunning || isGrapRunning;
+        }
+
+        private static Point GetNgsxOverlayLocationAboveTaskbar(int width, int height)
+        {
+            Rectangle workingArea = Screen.PrimaryScreen.WorkingArea;
+            int x = workingArea.Right - width - NGSX_OVERLAY_MARGIN_RIGHT;
+            int y = workingArea.Bottom - height - NGSX_OVERLAY_MARGIN_BOTTOM;
+            return new Point(x, y);
+        }
+
+        private void SyncNgsxOverlayState(bool forceRedraw)
+        {
+            if (this.IsDisposed) return;
+
+            if (!this.ShouldShowNgsxOverlayNow())
+            {
+                this.HideNgsxOverlay();
+                return;
+            }
+
+            bool isInphaseRunning = IsProcessRunningByName(NGSX_PROC_INPHASE, out string inphasePath);
+            bool isGrapRunning = IsProcessRunningByName(NGSX_PROC_GRAP, out string grapPath);
+
+            this.UpdateNgsxIconIfNeeded(ref this._inphaseIconCache, inphasePath);
+            this.UpdateNgsxIconIfNeeded(ref this._grapIconCache, grapPath);
+
+            int overlayHeight = GetNgsxOverlayHeight(this._convenienceOverlayFontSizePx);
+            Point targetLocation = GetNgsxOverlayLocationAboveTaskbar(NGSX_OVERLAY_WIDTH, overlayHeight);
+
+            string inphaseStatus = isInphaseRunning ? "동작중" : "미동작";
+            string grapStatus = isGrapRunning ? "동작중" : "미동작";
+            string stateKey = $"{inphaseStatus}|{grapStatus}|{this._convenienceOverlayFontSizePx}|{this._convenienceOverlayOpacity}";
+
+            this.EnsureNgsxOverlayCreated();
+            if (this._ngsxxOverlayForm == null || this._ngsxxOverlayForm.IsDisposed)
+            {
+                return;
+            }
+
+            bool stateChanged = !string.Equals(stateKey, this._lastRenderedNgsxStateKey, StringComparison.Ordinal);
+            bool locationChanged = targetLocation != this._lastNgsxLocation || this._ngsxxOverlayForm.Height != overlayHeight;
+
+            if (forceRedraw || stateChanged || locationChanged || !this._ngsxxOverlayForm.Visible)
+            {
+                this._ngsxxOverlayForm.Size = new Size(NGSX_OVERLAY_WIDTH, overlayHeight);
+                this._ngsxxOverlayForm.Location = targetLocation;
+                this._lastNgsxLocation = targetLocation;
+
+                if (forceRedraw || stateChanged || !this._ngsxxOverlayForm.IsHandleCreated)
+                {
+                    byte alphaByte = (byte)Math.Max(0, Math.Min(255, (int)Math.Round(this._convenienceOverlayOpacity / 100.0 * 255.0)));
+                    using (Bitmap bmp = CreateNgsxOverlayBitmap(
+                        NGSX_OVERLAY_WIDTH,
+                        overlayHeight,
+                        this._convenienceOverlayFontSizePx,
+                        this._inphaseIconCache ?? this.Icon,
+                        "InphaseNXD.exe",
+                        inphaseStatus,
+                        isInphaseRunning,
+                        this._grapIconCache ?? this.Icon,
+                        "grap-core64.aes",
+                        grapStatus,
+                        isGrapRunning))
+                    {
+                        this._ngsxxOverlayForm.SetBitmap(bmp, alphaByte);
+                    }
+                    this._lastRenderedNgsxStateKey = stateKey;
+                }
+
+                if (!this._ngsxxOverlayForm.Visible)
+                {
+                    ShowWindow(this._ngsxxOverlayForm.Handle, SW_SHOWNOACTIVATE);
+                }
+
+                SetWindowPos(
+                    this._ngsxxOverlayForm.Handle,
+                    HWND_TOPMOST,
+                    targetLocation.X,
+                    targetLocation.Y,
+                    NGSX_OVERLAY_WIDTH,
+                    overlayHeight,
+                    SWP_NOACTIVATE);
+            }
+
+            this.EnsureCursorOverlayAboveOverlay();
+        }
+
+        private static Bitmap CreateNgsxOverlayBitmap(
+            int width,
+            int height,
+            int fontSizePx,
+            Icon icon1,
+            string label1,
+            string status1,
+            bool running1,
+            Icon icon2,
+            string label2,
+            string status2,
+            bool running2)
+        {
+            const float cornerRadius = 8f;
+            const float outerBorderWidth = 1.5f;
+            const float innerBorderWidth = 1.5f;
+
+            Bitmap bmp = new Bitmap(width, height, System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            using (Graphics g = Graphics.FromImage(bmp))
+            {
+                g.Clear(Color.Transparent);
+                g.SmoothingMode = SmoothingMode.AntiAlias;
+                g.TextRenderingHint = TextRenderingHint.ClearTypeGridFit;
+
+                float halfOuter = outerBorderWidth / 2f;
+                RectangleF outerRect = new RectangleF(halfOuter, halfOuter, width - outerBorderWidth, height - outerBorderWidth);
+                using (GraphicsPath outerPath = CreateRoundedRectanglePath(outerRect, cornerRadius))
+                using (Pen outerPen = new Pen(Color.FromArgb(255, 0, 0, 0), outerBorderWidth))
+                {
+                    g.DrawPath(outerPen, outerPath);
+                }
+
+                float innerInset = outerBorderWidth + (innerBorderWidth / 2f);
+                float innerRadius = Math.Max(0f, cornerRadius - outerBorderWidth);
+                RectangleF innerRect = new RectangleF(
+                    innerInset,
+                    innerInset,
+                    width - (innerInset * 2f),
+                    height - (innerInset * 2f));
+
+                using (GraphicsPath innerPath = CreateRoundedRectanglePath(innerRect, innerRadius))
+                using (SolidBrush bgBrush = new SolidBrush(Color.FromArgb(215, 18, 22, 28)))
+                using (Pen innerPen = new Pen(Color.FromArgb(255, 181, 166, 247), innerBorderWidth))
+                {
+                    g.FillPath(bgBrush, innerPath);
+                    g.DrawPath(innerPen, innerPath);
+                }
+
+                int safeFontSizePx = NormalizeConvenienceOverlayFontSizePx(fontSizePx);
+                float contentTop = innerInset + 4f;
+                float contentHeight = height - (innerInset * 2f) - 8f;
+                float rowHeight = contentHeight / 2f;
+
+                RectangleF row1Rect = new RectangleF(innerInset + 8f, contentTop, width - (innerInset * 2f) - 16f, rowHeight);
+                RectangleF row2Rect = new RectangleF(innerInset + 8f, contentTop + rowHeight, width - (innerInset * 2f) - 16f, rowHeight);
+
+                using (Font nameFont = new Font("Consolas", safeFontSizePx, FontStyle.Bold, GraphicsUnit.Pixel))
+                using (Font statusFont = new Font("Malgun Gothic", Math.Max(12, safeFontSizePx - 1), FontStyle.Bold, GraphicsUnit.Pixel))
+                {
+                    DrawProcessStatusRow(g, row1Rect, icon1, label1, status1, running1, nameFont, statusFont);
+                    DrawProcessStatusRow(g, row2Rect, icon2, label2, status2, running2, nameFont, statusFont);
+                }
+            }
+
+            return bmp;
+        }
+
+        private static void DrawProcessStatusRow(
+            Graphics g,
+            RectangleF rowRect,
+            Icon icon,
+            string processName,
+            string statusText,
+            bool isRunning,
+            Font nameFont,
+            Font statusFont)
+        {
+            int iconSize = Math.Min(20, Math.Max(16, (int)Math.Round(rowRect.Height - 8f)));
+            int iconX = (int)Math.Round(rowRect.X);
+            int iconY = (int)Math.Round(rowRect.Y + (rowRect.Height - iconSize) / 2f);
+
+            if (icon != null)
+            {
+                g.DrawIcon(icon, new Rectangle(iconX, iconY, iconSize, iconSize));
+            }
+
+            float textLeft = iconX + iconSize + 8f;
+            float statusWidth = 68f;
+            float nameWidth = Math.Max(40f, rowRect.Right - textLeft - statusWidth - 4f);
+
+            RectangleF nameRect = new RectangleF(textLeft, rowRect.Y, nameWidth, rowRect.Height);
+            RectangleF statusRect = new RectangleF(rowRect.Right - statusWidth, rowRect.Y, statusWidth, rowRect.Height);
+
+            using (SolidBrush nameBrush = new SolidBrush(Color.White))
+            using (SolidBrush statusBrush = new SolidBrush(isRunning
+                ? Color.FromArgb(255, 130, 235, 165)
+                : Color.FromArgb(255, 255, 135, 135)))
+            using (StringFormat leftFormat = new StringFormat
+            {
+                Alignment = StringAlignment.Near,
+                LineAlignment = StringAlignment.Center,
+                Trimming = StringTrimming.EllipsisCharacter
+            })
+            using (StringFormat rightFormat = new StringFormat
+            {
+                Alignment = StringAlignment.Far,
+                LineAlignment = StringAlignment.Center
+            })
+            {
+                g.DrawString(processName, nameFont, nameBrush, nameRect, leftFormat);
+                g.DrawString(statusText, statusFont, statusBrush, statusRect, rightFormat);
+            }
+        }
+
         private static GraphicsPath CreateRoundedRectanglePath(RectangleF bounds, float radius)
         {
             GraphicsPath path = new GraphicsPath();
@@ -631,19 +1009,14 @@ namespace TalesWeaver_Assistance
             if (diameter > bounds.Height) diameter = bounds.Height;
 
             RectangleF arc = new RectangleF(bounds.X, bounds.Y, diameter, diameter);
-
-            // 좌상단 호
             path.AddArc(arc, 180f, 90f);
 
-            // 우상단 호
             arc.X = bounds.Right - diameter;
             path.AddArc(arc, 270f, 90f);
 
-            // 우하단 호
             arc.Y = bounds.Bottom - diameter;
             path.AddArc(arc, 0f, 90f);
 
-            // 좌하단 호
             arc.X = bounds.Left;
             path.AddArc(arc, 90f, 90f);
 
@@ -651,9 +1024,6 @@ namespace TalesWeaver_Assistance
             return path;
         }
 
-        /// <summary>
-        /// 현재시간 오버레이 폼을 숨기고 위치/텍스트 캐시를 초기화합니다.
-        /// </summary>
         private void HideClockOverlay()
         {
             if (this._clockOverlayForm != null && !this._clockOverlayForm.IsDisposed && this._clockOverlayForm.Visible)
@@ -664,9 +1034,16 @@ namespace TalesWeaver_Assistance
             this._lastRenderedClockText = string.Empty;
         }
 
-        /// <summary>
-        /// 현재시간 오버레이 갱신 타이머와 <see cref="GdiForm"/> 리소스를 정리하고 해제합니다.
-        /// </summary>
+        private void HideNgsxOverlay()
+        {
+            if (this._ngsxxOverlayForm != null && !this._ngsxxOverlayForm.IsDisposed && this._ngsxxOverlayForm.Visible)
+            {
+                this._ngsxxOverlayForm.Hide();
+            }
+            this._lastNgsxLocation = new Point(int.MinValue, int.MinValue);
+            this._lastRenderedNgsxStateKey = string.Empty;
+        }
+
         private void DisposeClockOverlay()
         {
             if (this._clockOverlayTimer != null)
@@ -690,20 +1067,48 @@ namespace TalesWeaver_Assistance
             this._lastClockLocation = new Point(int.MinValue, int.MinValue);
             this._lastRenderedClockText = string.Empty;
         }
+
+        private void DisposeNgsxOverlay()
+        {
+            if (this._ngsxxOverlayForm != null)
+            {
+                if (!this._ngsxxOverlayForm.IsDisposed)
+                {
+                    this._ngsxxOverlayForm.Close();
+                    this._ngsxxOverlayForm.Dispose();
+                }
+                this._ngsxxOverlayForm = null;
+            }
+
+            this._talesWeaverUnfocusedSinceTick = 0;
+            this._lastNgsxLocation = new Point(int.MinValue, int.MinValue);
+            this._lastRenderedNgsxStateKey = string.Empty;
+        }
+
+        private void DisposeNgsxProcessIcons()
+        {
+            if (this._inphaseIconCache != null)
+            {
+                this._inphaseIconCache.Dispose();
+                this._inphaseIconCache = null;
+            }
+
+            if (this._grapIconCache != null)
+            {
+                this._grapIconCache.Dispose();
+                this._grapIconCache = null;
+            }
+
+            this._ngsxxIconsLoaded = false;
+        }
         #endregion
 
         #region [5. 전역 키보드 후크 연동 (단축키 및 1~5 입력 후 Space → Enter 치환)]
-        /// <summary>
-        /// 32비트 <see cref="Environment.TickCount"/>의 49.7일 주기 오버플로 및 음수 반전을 보정한 64비트 단조 증가 밀리초 값을 반환합니다.
-        /// </summary>
         private static long GetSafeTickCount64()
         {
             return (long)(uint)Environment.TickCount;
         }
 
-        /// <summary>
-        /// <see cref="KeyboardHook"/> 인스턴스를 생성하고 전역 키보드 후크 감시를 시작합니다.
-        /// </summary>
         private void EnsureKeyboardHookStarted()
         {
             if (this._keyboardHook == null)
@@ -717,9 +1122,6 @@ namespace TalesWeaver_Assistance
             }
         }
 
-        /// <summary>
-        /// <see cref="KeyboardHook"/> 후크를 중지하고 폐기하여 리소스를 해제합니다.
-        /// </summary>
         private void StopKeyboardHook()
         {
             this._activeQuickSlotDownKey = Keys.None;
@@ -731,27 +1133,12 @@ namespace TalesWeaver_Assistance
             }
         }
 
-        /// <summary>
-        /// 입력된 가상 키 코드가 상단 숫자키(1~5) 또는 키패드 숫자키(1~5)인지 판별합니다.
-        /// </summary>
-        /// <param name="key">판별할 가상 키 코드입니다.</param>
-        /// <returns>1~5 숫자키이면 <c>true</c>, 아니면 <c>false</c>를 반환합니다.</returns>
         private static bool IsTriggerNumberKey(Keys key)
         {
             return (key >= Keys.D1 && key <= Keys.D5) ||
                    (key >= Keys.NumPad1 && key <= Keys.NumPad5);
         }
 
-        /// <summary>
-        /// <see cref="KeyboardHook"/>에서 전달받은 키 이벤트를 처리하고 후크 통과 여부를 반환합니다.
-        /// 1) 스킬 범위 오버레이 토글 단축키 처리
-        /// 2) 퀵슬롯 빠른 사용 실행 단축키 1회성 처리(자동 반복 및 키 유지 중 재트리거 방지)
-        /// 3) 기능 활성 상태에서 숫자키(1~5) 입력 후 지정 유지 시간 이내에 눌린 Space 키를 Enter 키로 치환
-        /// </summary>
-        /// <param name="msgType">키보드 윈도우 메시지 코드입니다.</param>
-        /// <param name="keyCode">입력된 가상 키 코드입니다.</param>
-        /// <param name="flags">저수준 키보드 후크 플래그 값입니다.</param>
-        /// <returns>이벤트를 다음 후크로 통과시키려면 <c>true</c>, 차단하려면 <c>false</c>를 반환합니다.</returns>
         private bool OnGlobalKeyboardEvent(int msgType, Keys keyCode, int flags)
         {
             Keys rawKey = keyCode & Keys.KeyCode;
@@ -768,13 +1155,11 @@ namespace TalesWeaver_Assistance
 
             if (msgType == KeyboardHook.WM_KEYDOWN || msgType == KeyboardHook.WM_SYSKEYDOWN)
             {
-                // 1. 스킬 범위 오버레이 토글 단축키 확인
                 if (this.TryToggleSkillOverlayByHotkey(rawKey))
                 {
                     return true;
                 }
 
-                // 2. 퀵슬롯 빠른 사용 단축키 확인 (1회성 입력: 키를 떼기 전 반복 KeyDown 차단)
                 if (this._activeQuickSlotDownKey == Keys.None)
                 {
                     if (this.TryTriggerQuickSlotByHotkey(keyWithModifiers))
@@ -794,7 +1179,6 @@ namespace TalesWeaver_Assistance
                     return true;
                 }
 
-                // 3. 1~5 키 입력 후 지정 시간 이내 Space → Enter 치환 처리
                 if (this._spaceToEnterEnabled)
                 {
                     if (IsTriggerNumberKey(rawKey) && this.IsFeatureActiveNow())
@@ -825,11 +1209,6 @@ namespace TalesWeaver_Assistance
             return true;
         }
 
-        /// <summary>
-        /// 올라온 키(<paramref name="releasedKey"/>)가 현재 눌림 상태로 기록된 퀵슬롯 단축키(주 키 또는 수식키)에 해당하는지 확인합니다.
-        /// </summary>
-        /// <param name="releasedKey">키 업 이벤트가 발생한 키 코드입니다.</param>
-        /// <returns>눌림 상태를 해제해야 하는 키이면 <c>true</c>, 아니면 <c>false</c>를 반환합니다.</returns>
         private bool IsQuickSlotReleaseKey(Keys releasedKey)
         {
             if (this._activeQuickSlotDownKey == Keys.None) return false;
@@ -858,9 +1237,6 @@ namespace TalesWeaver_Assistance
             return false;
         }
 
-        /// <summary>
-        /// Enter 키(VK_RETURN)의 KeyDown 및 KeyUp 이벤트를 순차적으로 발생시켜 입력을 시뮬레이션합니다.
-        /// </summary>
         private static void SendEnterKey()
         {
             keybd_event(VK_RETURN, 0, 0, UIntPtr.Zero);
