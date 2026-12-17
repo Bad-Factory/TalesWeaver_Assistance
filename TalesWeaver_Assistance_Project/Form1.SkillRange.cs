@@ -171,10 +171,8 @@ namespace TalesWeaver_Assistance
         /// <returns>단축키가 일치하여 토글 동작을 수행했으면 <c>true</c>, 아니면 <c>false</c></returns>
         private bool TryToggleSkillOverlayByHotkey(Keys keyCode)
         {
-            if (this._isCapturingSkillOverlayHotkey) return false;
-            if (this._skillOverlayHotkey == Keys.None) return false;
+            if (this.IsDisposed || !this.IsHandleCreated) return false;
 
-            // 단독 수식키 입력은 트리거 대상에서 제외
             Keys mainKey = keyCode & Keys.KeyCode;
             if (mainKey == Keys.None ||
                 mainKey == Keys.ShiftKey || mainKey == Keys.ControlKey || mainKey == Keys.Menu ||
@@ -188,18 +186,31 @@ namespace TalesWeaver_Assistance
             Keys currentModifiers = GetCurrentModifierKeys();
             Keys combinedPressed = currentModifiers | mainKey;
 
-            if (combinedPressed != this._skillOverlayHotkey) return false;
-
-            // 후크 스레드/UI 스레드 안전하게 클릭 핸들러 호출
             if (this.InvokeRequired)
             {
-                this.BeginInvoke(new Action(() => this.button_SkillOverlay_Enable_Click(this.button_SkillOverlay_Enable, EventArgs.Empty)));
-            }
-            else
-            {
-                this.button_SkillOverlay_Enable_Click(this.button_SkillOverlay_Enable, EventArgs.Empty);
+                bool isCapturing = this._isCapturingSkillOverlayHotkey;
+                Keys targetHotkey = this._skillOverlayHotkey;
+                if (isCapturing || targetHotkey == Keys.None || combinedPressed != targetHotkey)
+                {
+                    return false;
+                }
+
+                this.BeginInvoke(new Action(() =>
+                {
+                    if (this.IsDisposed || this._isCapturingSkillOverlayHotkey || this._skillOverlayHotkey != combinedPressed)
+                    {
+                        return;
+                    }
+                    this.button_SkillOverlay_Enable_Click(this.button_SkillOverlay_Enable, EventArgs.Empty);
+                }));
+                return true;
             }
 
+            if (this._isCapturingSkillOverlayHotkey) return false;
+            if (this._skillOverlayHotkey == Keys.None) return false;
+            if (combinedPressed != this._skillOverlayHotkey) return false;
+
+            this.button_SkillOverlay_Enable_Click(this.button_SkillOverlay_Enable, EventArgs.Empty);
             return true;
         }
 
@@ -236,6 +247,8 @@ namespace TalesWeaver_Assistance
             this.SyncSkillOverlayEnableUi();
             if (this.textBox_Skill_Range != null) this.textBox_Skill_Range.Text = this.Skill_Range.ToString();
             if (this.textBox_Skill_AttackRange != null) this.textBox_Skill_AttackRange.Text = this.Skill_AttackRange.ToString();
+            if (this.checkBox_Skill_RangeExtension != null) this.checkBox_Skill_RangeExtension.Checked = this.Skill_RangeExtension;
+            if (this.checkBox_Skill_RangeExtensionItem != null) this.checkBox_Skill_RangeExtensionItem.Checked = this.Skill_RangeExtensionItem;
             if (this.Skill_Range_Opacity != null)
             {
                 int opacityVal = Math.Max(this.Skill_Range_Opacity.Minimum, Math.Min(this.Skill_Range_Opacity.Maximum, (int)this.Skill_RangeOpacity));
@@ -255,8 +268,11 @@ namespace TalesWeaver_Assistance
         {
             if (this.mSkillForm != null)
             {
-                this.mSkillForm.Hide();
-                this.mSkillForm.Dispose();
+                if (!this.mSkillForm.IsDisposed)
+                {
+                    this.mSkillForm.Hide();
+                    this.mSkillForm.Dispose();
+                }
                 this.mSkillForm = null;
             }
             if (Form1.mBitmap_Skill != null)
@@ -301,7 +317,7 @@ namespace TalesWeaver_Assistance
         /// </summary>
         private void HideSkillOverlay()
         {
-            if (this.mSkillForm != null && this.mSkillForm.Visible)
+            if (this.mSkillForm != null && !this.mSkillForm.IsDisposed && this.mSkillForm.Visible)
             {
                 this.mSkillForm.Hide();
             }
@@ -312,7 +328,7 @@ namespace TalesWeaver_Assistance
         /// </summary>
         private void ShowSkillOverlayIfEnabled()
         {
-            if (this.IsAnySkillModeActive() && this.mSkillForm != null && Form1.mBitmap_Skill != null)
+            if (this.IsAnySkillModeActive() && this.mSkillForm != null && !this.mSkillForm.IsDisposed && Form1.mBitmap_Skill != null)
             {
                 this.PositionAndShowSkillForm();
             }
@@ -325,7 +341,7 @@ namespace TalesWeaver_Assistance
         /// <param name="y">마우스 커서의 화면 Y 좌표</param>
         private void UpdateCustomSkillPosition(int x, int y)
         {
-            if (this._skillOverlayEnabled && this.SkillEnable_CustomRange && this.mSkillForm != null && Form1.mBitmap_Skill != null)
+            if (this._skillOverlayEnabled && this.SkillEnable_CustomRange && this.mSkillForm != null && !this.mSkillForm.IsDisposed && Form1.mBitmap_Skill != null)
             {
                 int width = Form1.mBitmap_Skill.Width;
                 int height = Form1.mBitmap_Skill.Height;
@@ -340,7 +356,7 @@ namespace TalesWeaver_Assistance
         /// </summary>
         private void PositionAndShowSkillForm()
         {
-            if (this.mSkillForm == null || Form1.mBitmap_Skill == null) return;
+            if (this.mSkillForm == null || this.mSkillForm.IsDisposed || Form1.mBitmap_Skill == null) return;
 
             int width = Form1.mBitmap_Skill.Width;
             int height = Form1.mBitmap_Skill.Height;
@@ -455,27 +471,16 @@ namespace TalesWeaver_Assistance
         /// </summary>
         private void ApplySkillSettingsFromUi()
         {
-            int skillRange = 0;
+            int skillRange = 44;
             if (this.textBox_Skill_Range != null)
             {
                 if (!int.TryParse(this.textBox_Skill_Range.Text, out skillRange) || skillRange < 30 || skillRange > 60)
                 {
-                    if (skillRange < 30)
-                    {
-                        MessageBox.Show("30 ~ 60 숫자만 입력 가능합니다.");
-                        skillRange = 30;
-                    }
-                    else if (skillRange > 60)
-                    {
-                        MessageBox.Show("30 ~ 60 숫자만 입력 가능합니다.");
-                        skillRange = 60;
-                    }
+                    MessageBox.Show("30 ~ 60 숫자만 입력 가능합니다.");
+                    if (skillRange < 30) skillRange = 30;
+                    else if (skillRange > 60) skillRange = 60;
                     this.textBox_Skill_Range.Text = skillRange.ToString();
                 }
-            }
-            else
-            {
-                skillRange = 44;
             }
             this.Skill_Range = skillRange;
 
@@ -573,13 +578,11 @@ namespace TalesWeaver_Assistance
             if (key == "Skill_RangeExtension" && bool.TryParse(value, out bool parsedRangeExtension))
             {
                 this.Skill_RangeExtension = parsedRangeExtension;
-                if (this.checkBox_Skill_RangeExtension != null) this.checkBox_Skill_RangeExtension.Checked = parsedRangeExtension;
                 return true;
             }
             if (key == "Skill_RangeExtensionItem" && bool.TryParse(value, out bool parsedRangeExtensionItem))
             {
                 this.Skill_RangeExtensionItem = parsedRangeExtensionItem;
-                if (this.checkBox_Skill_RangeExtensionItem != null) this.checkBox_Skill_RangeExtensionItem.Checked = parsedRangeExtensionItem;
                 return true;
             }
             if (key == "Skill_Range" && int.TryParse(value, out int parsedSkillRange))
@@ -631,7 +634,7 @@ namespace TalesWeaver_Assistance
 
                 if (!this.IsAnySkillModeActive())
                 {
-                    if (this.mSkillForm != null)
+                    if (this.mSkillForm != null && !this.mSkillForm.IsDisposed)
                     {
                         this.mSkillForm.Hide();
                     }
@@ -745,7 +748,7 @@ namespace TalesWeaver_Assistance
                 {
                     this.PositionAndShowSkillForm();
                 }
-                else if (this.mSkillForm != null)
+                else if (this.mSkillForm != null && !this.mSkillForm.IsDisposed)
                 {
                     this.mSkillForm.Hide();
                 }
@@ -792,6 +795,7 @@ namespace TalesWeaver_Assistance
         {
             try
             {
+                this.ReleaseCursorClip();
                 using (ColorDialog dialog = new ColorDialog())
                 {
                     dialog.FullOpen = true;
@@ -809,6 +813,10 @@ namespace TalesWeaver_Assistance
             {
                 MessageBox.Show("색상 변경 실패: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Hand);
             }
+            finally
+            {
+                this.SyncCursorClipState();
+            }
         }
 
         /// <summary>
@@ -818,6 +826,7 @@ namespace TalesWeaver_Assistance
         {
             try
             {
+                this.ReleaseCursorClip();
                 using (ColorDialog dialog = new ColorDialog())
                 {
                     dialog.FullOpen = true;
@@ -834,6 +843,10 @@ namespace TalesWeaver_Assistance
             catch (Exception ex)
             {
                 MessageBox.Show("사거리 원 색상 변경 실패: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Hand);
+            }
+            finally
+            {
+                this.SyncCursorClipState();
             }
         }
 
@@ -1045,7 +1058,17 @@ namespace TalesWeaver_Assistance
                 if (e.Alt) mods |= Keys.Alt;
                 if (e.Shift) mods |= Keys.Shift;
 
-                this._skillOverlayHotkey = mods | mainKey;
+                Keys combined = mods | mainKey;
+                if (combined == this._quickSlotHotkey)
+                {
+                    MessageBox.Show("퀵슬롯 단축키와 동일한 키는 사용할 수 없습니다.", "단축키 중복", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    this._isCapturingSkillOverlayHotkey = false;
+                    this.SyncSkillOverlayHotkeyUi();
+                    this.ActiveControl = null;
+                    return;
+                }
+
+                this._skillOverlayHotkey = combined;
             }
 
             this._isCapturingSkillOverlayHotkey = false;

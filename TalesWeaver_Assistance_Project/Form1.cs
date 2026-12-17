@@ -155,6 +155,8 @@ namespace TalesWeaver_Assistance
         private readonly string configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "TalesWeaver_Assistance_config.ini");
         /// <summary>프로그램 시작 시 시스템 트레이로 최소화할지 여부</summary>
         private bool _startMinimizedToTray;
+        /// <summary>Form1_FormClosing에서 리소스 해제를 1회만 수행하기 위한 플래그</summary>
+        private bool _resourcesDisposed;
         private const uint TH32CS_SNAPPROCESS = 0x00000002;
         private static readonly IntPtr INVALID_HANDLE_VALUE = new IntPtr(-1);
 
@@ -326,6 +328,7 @@ namespace TalesWeaver_Assistance
         {
             try
             {
+                MouseHook.MouseMove -= this.MouseHook_MouseMove;
                 MouseHook.MouseMove += this.MouseHook_MouseMove;
                 if (!MouseHook.HookStart())
                 {
@@ -367,7 +370,6 @@ namespace TalesWeaver_Assistance
         {
             if (this.IsDisposed) return;
 
-            this.ResumeLayout(false);
             this.PerformLayout();
             this.Update();
         }
@@ -413,6 +415,9 @@ namespace TalesWeaver_Assistance
         /// <param name="e">폼 종료 이벤트 인자입니다.</param>
         private void Form1_FormClosing(object sender, FormClosingEventArgs e)
         {
+            if (this._resourcesDisposed) return;
+            this._resourcesDisposed = true;
+
             try
             {
                 if (this.notifyIcon1 != null)
@@ -421,8 +426,8 @@ namespace TalesWeaver_Assistance
                 }
 
                 this.StopFocusMonitor();
-                MouseHook.HookClose();
                 MouseHook.MouseMove -= this.MouseHook_MouseMove;
+                MouseHook.HookClose();
 
                 this.DisposeConvenienceModule();
                 this.DisposeCursorModule();
@@ -848,8 +853,37 @@ namespace TalesWeaver_Assistance
 
                 string attackColorValue = ColorTranslator.ToHtml(this.Skill_AttackRangeColor);
 
+                string nl = Environment.NewLine;
                 string contents = string.Format(
-                    "OnlyWhenTalesWeaverRunning={0}\nSize={1}\nOpacity={2}\nCursor={3}\nSkillEnable_UserRange={4}\nSkillEnable_StraightRange={5}\nSkillEnable_CustomRange={6}\nSkill_RangeColor={7}\nSkill_AttackRangeColor={8}\nSkill_RangeExtension={9}\nSkill_RangeExtensionItem={10}\nSkill_Range={11}\nSkill_AttackRange={12}\nSkill_RangeOpacity={13}\nSpaceToEnter_Enable={14}\nSpaceToEnter_DurationMs={15}\nStartMinimizedToTray={16}\nSkillOverlay_Enable={17}\nSkillOverlay_Hotkey={18}\nClockOverlay_Enable={19}\nClockOverlay_Opacity={20}\nQuickSlot_Enable={21}\nQuickSlot_DelayMs={22}\nQuickSlot_Hotkey={23}\nQuickSlot_Keys={24}\nCursorOverlay_Enable={25}\nClockOverlay_FontSize={26}\nCursorClip_Enable={27}\nNgsxOverlay_Enable={28}",
+                    "OnlyWhenTalesWeaverRunning={0}{29}" +
+                    "Size={1}{29}" +
+                    "Opacity={2}{29}" +
+                    "Cursor={3}{29}" +
+                    "SkillEnable_UserRange={4}{29}" +
+                    "SkillEnable_StraightRange={5}{29}" +
+                    "SkillEnable_CustomRange={6}{29}" +
+                    "Skill_RangeColor={7}{29}" +
+                    "Skill_AttackRangeColor={8}{29}" +
+                    "Skill_RangeExtension={9}{29}" +
+                    "Skill_RangeExtensionItem={10}{29}" +
+                    "Skill_Range={11}{29}" +
+                    "Skill_AttackRange={12}{29}" +
+                    "Skill_RangeOpacity={13}{29}" +
+                    "SpaceToEnter_Enable={14}{29}" +
+                    "SpaceToEnter_DurationMs={15}{29}" +
+                    "StartMinimizedToTray={16}{29}" +
+                    "SkillOverlay_Enable={17}{29}" +
+                    "SkillOverlay_Hotkey={18}{29}" +
+                    "ClockOverlay_Enable={19}{29}" +
+                    "ClockOverlay_Opacity={20}{29}" +
+                    "QuickSlot_Enable={21}{29}" +
+                    "QuickSlot_DelayMs={22}{29}" +
+                    "QuickSlot_Hotkey={23}{29}" +
+                    "QuickSlot_Keys={24}{29}" +
+                    "CursorOverlay_Enable={25}{29}" +
+                    "ClockOverlay_FontSize={26}{29}" +
+                    "CursorClip_Enable={27}{29}" +
+                    "NgsxOverlay_Enable={28}",
                     new object[]
                     {
                         this._onlyWhenTalesWeaverRunning,
@@ -880,7 +914,8 @@ namespace TalesWeaver_Assistance
                         this._cursorOverlayEnabled,
                         this._convenienceOverlayFontSizePx,
                         this._cursorClipEnabled,
-                        this._ngsxxOverlayEnabled
+                        this._ngsxxOverlayEnabled,
+                        nl
                     });
                 File.WriteAllText(this.configPath, contents);
             }
@@ -921,9 +956,11 @@ namespace TalesWeaver_Assistance
         /// </summary>
         public void RestoreFromTray()
         {
+            if (this.IsDisposed) return;
+
             if (this.InvokeRequired)
             {
-                this.Invoke(new Action(this.RestoreFromTray));
+                this.BeginInvoke(new Action(this.RestoreFromTray));
                 return;
             }
 
@@ -1056,8 +1093,8 @@ namespace TalesWeaver_Assistance
             try
             {
                 this.SettingApply_Save();
-                MessageBox.Show("설정값이 저장되었습니다.", "Success", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
                 this.SaveSettings();
+                MessageBox.Show("설정값이 저장되었습니다.", "Success", MessageBoxButtons.OK, MessageBoxIcon.Asterisk);
             }
             catch (Exception)
             {

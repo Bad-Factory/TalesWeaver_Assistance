@@ -1292,27 +1292,7 @@ namespace TalesWeaver_Assistance
             if (this._activeQuickSlotDownKey == Keys.None) return false;
 
             Keys mainKey = this._activeQuickSlotDownKey & Keys.KeyCode;
-            if (releasedKey == this._activeQuickSlotDownKey || releasedKey == mainKey)
-            {
-                return true;
-            }
-
-            if (releasedKey == Keys.ControlKey || releasedKey == Keys.LControlKey || releasedKey == Keys.RControlKey)
-            {
-                return this._activeQuickSlotDownKey.HasFlag(Keys.Control);
-            }
-
-            if (releasedKey == Keys.Menu || releasedKey == Keys.LMenu || releasedKey == Keys.RMenu)
-            {
-                return this._activeQuickSlotDownKey.HasFlag(Keys.Alt);
-            }
-
-            if (releasedKey == Keys.ShiftKey || releasedKey == Keys.LShiftKey || releasedKey == Keys.RShiftKey)
-            {
-                return this._activeQuickSlotDownKey.HasFlag(Keys.Shift);
-            }
-
-            return false;
+            return releasedKey == this._activeQuickSlotDownKey || releasedKey == mainKey;
         }
 
         private static void SendEnterKey()

@@ -19,7 +19,7 @@ namespace TalesWeaver_Assistance
         /// <summary>퀵슬롯 빠른 사용 기능 활성화 여부(기본값: true)</summary>
         private bool _quickSlotEnabled = true;
         /// <summary>퀵슬롯 키 시퀀스 실행 시 각 키 입력 간 대기 시간(ms)</summary>
-        private int _quickSlotDelayMs = DEFAULT_QUICKSLOT_DELAY_MS;
+        private volatile int _quickSlotDelayMs = DEFAULT_QUICKSLOT_DELAY_MS;
         /// <summary>퀵슬롯 키 시퀀스를 실행할 단축키 조합(기본값: Keys.None)</summary>
         private Keys _quickSlotHotkey = Keys.None;
         /// <summary>단축키 입력 박스 클릭 후 새 단축키 입력을 대기 중인지 여부</summary>
@@ -396,7 +396,14 @@ namespace TalesWeaver_Assistance
             }
 
             this._quickSlotQueue.Enqueue(snapshot);
-            this._quickSlotSignal.Set();
+            try
+            {
+                this._quickSlotSignal.Set();
+            }
+            catch (ObjectDisposedException)
+            {
+                return false;
+            }
             return true;
         }
 
@@ -416,17 +423,37 @@ namespace TalesWeaver_Assistance
         }
 
         /// <summary>
-        /// 백그라운드 워커 스레드 종료 플래그를 설정하고 신호를 보낸 뒤 스레드가 종료될 때까지 최대 500ms 대기합니다.
+        /// 백그라운드 워커 스레드 종료 플래그를 설정하고 신호를 보낸 뒤 스레드가 종료될 때까지 대기합니다.
+        /// 스레드가 완전히 종료된 경우에만 동기화 객체(_quickSlotSignal)를 해제합니다.
         /// </summary>
         private void StopQuickSlotWorker()
         {
             this._quickSlotWorkerRunning = false;
-            this._quickSlotSignal.Set();
+            try
+            {
+                this._quickSlotSignal.Set();
+            }
+            catch
+            {
+            }
+
+            bool exited = true;
             if (this._quickSlotWorkerThread != null && this._quickSlotWorkerThread.IsAlive)
             {
-                this._quickSlotWorkerThread.Join(500);
+                exited = this._quickSlotWorkerThread.Join(500);
             }
             this._quickSlotWorkerThread = null;
+
+            if (exited)
+            {
+                try
+                {
+                    this._quickSlotSignal.Dispose();
+                }
+                catch
+                {
+                }
+            }
         }
 
         /// <summary>
@@ -436,7 +463,15 @@ namespace TalesWeaver_Assistance
         {
             while (this._quickSlotWorkerRunning)
             {
-                this._quickSlotSignal.WaitOne();
+                try
+                {
+                    this._quickSlotSignal.WaitOne();
+                }
+                catch (ObjectDisposedException)
+                {
+                    break;
+                }
+
                 while (this._quickSlotWorkerRunning && this._quickSlotQueue.TryDequeue(out Keys[] keysToSend))
                 {
                     if (keysToSend == null || keysToSend.Length == 0) continue;
