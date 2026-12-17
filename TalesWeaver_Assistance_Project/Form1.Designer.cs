@@ -92,11 +92,12 @@
             this.label_SpaceToEnter_Duration = new global::System.Windows.Forms.Label();
             this.panel_ConvenienceSeparator1 = new global::System.Windows.Forms.Panel();
             this.checkBox_ClockOverlay_Enable = new global::System.Windows.Forms.CheckBox();
-            this.trackBar_ClockOverlay_Opacity = new global::System.Windows.Forms.TrackBar();
-            ((System.ComponentModel.ISupportInitialize)(this.trackBar_ClockOverlay_Opacity)).BeginInit();
-            this.label_ClockOverlay_Opacity = new global::System.Windows.Forms.Label();
-            this.comboBox_ClockOverlay_FontSize = new global::System.Windows.Forms.ComboBox();
-            this.label_ClockOverlay_FontSize = new global::System.Windows.Forms.Label();
+            this.checkBox_NgsxOverlay_Enable = new global::System.Windows.Forms.CheckBox();
+            this.comboBox_Convenience_FontSize = new global::System.Windows.Forms.ComboBox();
+            this.label_Convenience_FontSize = new global::System.Windows.Forms.Label();
+            this.trackBar_Convenience_Opacity = new System.Windows.Forms.TrackBar();
+            ((System.ComponentModel.ISupportInitialize)(this.trackBar_Convenience_Opacity)).BeginInit();
+            this.label_Convenience_Opacity = new global::System.Windows.Forms.Label();
 
             // 퀵슬롯 빠른 사용 그룹박스 및 하위 컨트롤(F1~F12 배열 포함) 생성
             this.groupBox_QuickSlot = new global::System.Windows.Forms.GroupBox();
@@ -122,7 +123,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.Mouse_Opacity)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.trackBar_Mouse_Speed)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.Skill_Range_Opacity)).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)(this.trackBar_ClockOverlay_Opacity)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.trackBar_Convenience_Opacity)).BeginInit();
             base.SuspendLayout();
             #endregion
 
@@ -562,15 +563,16 @@
             this.groupBox_Convenience.Controls.Add(this.label_SpaceToEnter_Duration);
             this.groupBox_Convenience.Controls.Add(this.panel_ConvenienceSeparator1);
             this.groupBox_Convenience.Controls.Add(this.checkBox_ClockOverlay_Enable);
-            this.groupBox_Convenience.Controls.Add(this.comboBox_ClockOverlay_FontSize);
-            this.groupBox_Convenience.Controls.Add(this.label_ClockOverlay_FontSize);
-            this.groupBox_Convenience.Controls.Add(this.trackBar_ClockOverlay_Opacity);
-            this.groupBox_Convenience.Controls.Add(this.label_ClockOverlay_Opacity);
+            this.groupBox_Convenience.Controls.Add(this.checkBox_NgsxOverlay_Enable);
+            this.groupBox_Convenience.Controls.Add(this.comboBox_Convenience_FontSize);
+            this.groupBox_Convenience.Controls.Add(this.label_Convenience_FontSize);
+            this.groupBox_Convenience.Controls.Add(this.trackBar_Convenience_Opacity);
+            this.groupBox_Convenience.Controls.Add(this.label_Convenience_Opacity);
 
             this.groupBox_Convenience.Font = new global::System.Drawing.Font("Segoe UI", 11f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
             this.groupBox_Convenience.Location = new global::System.Drawing.Point(15, 336);
             this.groupBox_Convenience.Name = "groupBox_Convenience";
-            this.groupBox_Convenience.Size = new global::System.Drawing.Size(330, 210);
+            this.groupBox_Convenience.Size = new global::System.Drawing.Size(330, 214);
             this.groupBox_Convenience.TabIndex = 4;
             this.groupBox_Convenience.TabStop = false;
             this.groupBox_Convenience.Text = "편의 기능";
@@ -607,7 +609,7 @@
             this.label_SpaceToEnter_Duration.Text = "유지 시간 (ms)";
             this.label_SpaceToEnter_Duration.UseCompatibleTextRendering = true;
 
-            // 키 치환 항목과 현재시간 오버레이 항목을 구분하는 수평선 패널
+            // 키 치환 항목과 오버레이 항목을 구분하는 수평선 패널
             this.panel_ConvenienceSeparator1.BorderStyle = global::System.Windows.Forms.BorderStyle.None;
             this.panel_ConvenienceSeparator1.BackColor = global::System.Drawing.Color.LightGray;
             this.panel_ConvenienceSeparator1.Location = new global::System.Drawing.Point(15, 89);
@@ -619,19 +621,30 @@
             // 현재시간 오버레이 표시 체크박스
             this.checkBox_ClockOverlay_Enable.AutoSize = true;
             this.checkBox_ClockOverlay_Enable.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.checkBox_ClockOverlay_Enable.Location = new global::System.Drawing.Point(15, 99);
+            this.checkBox_ClockOverlay_Enable.Location = new global::System.Drawing.Point(15, 98);
             this.checkBox_ClockOverlay_Enable.Name = "checkBox_ClockOverlay_Enable";
-            this.checkBox_ClockOverlay_Enable.Size = new global::System.Drawing.Size(160, 24);
+            this.checkBox_ClockOverlay_Enable.Size = new global::System.Drawing.Size(150, 24);
             this.checkBox_ClockOverlay_Enable.TabIndex = 4;
             this.checkBox_ClockOverlay_Enable.Text = "현재시간 오버레이";
             this.checkBox_ClockOverlay_Enable.UseVisualStyleBackColor = true;
             this.checkBox_ClockOverlay_Enable.CheckedChanged += new System.EventHandler(this.checkBox_ClockOverlay_Enable_CheckedChanged);
 
-            // [위] 오버레이 글씨 크기 선택 드롭다운 및 라벨
-            this.comboBox_ClockOverlay_FontSize.DropDownStyle = global::System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.comboBox_ClockOverlay_FontSize.Enabled = false;
-            this.comboBox_ClockOverlay_FontSize.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.comboBox_ClockOverlay_FontSize.Items.AddRange(new object[]
+            // NGS-X 동작확인 오버레이 표시 체크박스
+            this.checkBox_NgsxOverlay_Enable.AutoSize = true;
+            this.checkBox_NgsxOverlay_Enable.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
+            this.checkBox_NgsxOverlay_Enable.Location = new global::System.Drawing.Point(168, 98);
+            this.checkBox_NgsxOverlay_Enable.Name = "checkBox_NgsxOverlay_Enable";
+            this.checkBox_NgsxOverlay_Enable.Size = new global::System.Drawing.Size(152, 24);
+            this.checkBox_NgsxOverlay_Enable.TabIndex = 5;
+            this.checkBox_NgsxOverlay_Enable.Text = "NGS-X 동작확인";
+            this.checkBox_NgsxOverlay_Enable.UseVisualStyleBackColor = true;
+            this.checkBox_NgsxOverlay_Enable.CheckedChanged += new System.EventHandler(this.checkBox_NgsxOverlay_Enable_CheckedChanged);
+
+            // [공용] 오버레이 글씨 크기 선택 드롭다운 및 라벨
+            this.comboBox_Convenience_FontSize.DropDownStyle = global::System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.comboBox_Convenience_FontSize.Enabled = false;
+            this.comboBox_Convenience_FontSize.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
+            this.comboBox_Convenience_FontSize.Items.AddRange(new object[]
             {
                 "15",
                 "17",
@@ -639,43 +652,43 @@
                 "21",
                 "23"
             });
-            this.comboBox_ClockOverlay_FontSize.Location = new global::System.Drawing.Point(15, 130);
-            this.comboBox_ClockOverlay_FontSize.Name = "comboBox_ClockOverlay_FontSize";
-            this.comboBox_ClockOverlay_FontSize.Size = new global::System.Drawing.Size(130, 25);
-            this.comboBox_ClockOverlay_FontSize.TabIndex = 5;
-            this.comboBox_ClockOverlay_FontSize.SelectedIndexChanged += new System.EventHandler(this.comboBox_ClockOverlay_FontSize_SelectedIndexChanged);
+            this.comboBox_Convenience_FontSize.Location = new global::System.Drawing.Point(15, 132);
+            this.comboBox_Convenience_FontSize.Name = "comboBox_Convenience_FontSize";
+            this.comboBox_Convenience_FontSize.Size = new global::System.Drawing.Size(130, 25);
+            this.comboBox_Convenience_FontSize.TabIndex = 6;
+            this.comboBox_Convenience_FontSize.SelectedIndexChanged += new System.EventHandler(this.comboBox_Convenience_FontSize_SelectedIndexChanged);
 
-            // 현재시간 오버레이 글씨 크기 안내 라벨
-            this.label_ClockOverlay_FontSize.AutoSize = true;
-            this.label_ClockOverlay_FontSize.Enabled = false;
-            this.label_ClockOverlay_FontSize.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.label_ClockOverlay_FontSize.Location = new global::System.Drawing.Point(155, 133);
-            this.label_ClockOverlay_FontSize.Name = "label_ClockOverlay_FontSize";
-            this.label_ClockOverlay_FontSize.Size = new global::System.Drawing.Size(165, 20);
-            this.label_ClockOverlay_FontSize.TabIndex = 6;
-            this.label_ClockOverlay_FontSize.Text = "오버레이 글씨 크기 (px)";
-            this.label_ClockOverlay_FontSize.UseCompatibleTextRendering = true;
+            // 공용 오버레이 글씨 크기 안내 라벨
+            this.label_Convenience_FontSize.AutoSize = true;
+            this.label_Convenience_FontSize.Enabled = false;
+            this.label_Convenience_FontSize.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
+            this.label_Convenience_FontSize.Location = new global::System.Drawing.Point(155, 135);
+            this.label_Convenience_FontSize.Name = "label_Convenience_FontSize";
+            this.label_Convenience_FontSize.Size = new global::System.Drawing.Size(165, 20);
+            this.label_Convenience_FontSize.TabIndex = 7;
+            this.label_Convenience_FontSize.Text = "오버레이 글씨 크기 (px)";
+            this.label_Convenience_FontSize.UseCompatibleTextRendering = true;
 
-            // 현재시간 오버레이 투명도 조절 트랙바 (0~100)
-            this.trackBar_ClockOverlay_Opacity.Enabled = false;
-            this.trackBar_ClockOverlay_Opacity.Location = new global::System.Drawing.Point(15, 162);
-            this.trackBar_ClockOverlay_Opacity.Maximum = 100;
-            this.trackBar_ClockOverlay_Opacity.Name = "trackBar_ClockOverlay_Opacity";
-            this.trackBar_ClockOverlay_Opacity.Size = new global::System.Drawing.Size(130, 35);
-            this.trackBar_ClockOverlay_Opacity.TabIndex = 7;
-            this.trackBar_ClockOverlay_Opacity.TickFrequency = 20;
-            this.trackBar_ClockOverlay_Opacity.Scroll += new System.EventHandler(this.trackBar_ClockOverlay_Opacity_Scroll);
+            // [공용] 오버레이 투명도 조절 트랙바 (0~100)
+            this.trackBar_Convenience_Opacity.Enabled = false;
+            this.trackBar_Convenience_Opacity.Location = new global::System.Drawing.Point(15, 166);
+            this.trackBar_Convenience_Opacity.Maximum = 100;
+            this.trackBar_Convenience_Opacity.Name = "trackBar_Convenience_Opacity";
+            this.trackBar_Convenience_Opacity.Size = new global::System.Drawing.Size(130, 35);
+            this.trackBar_Convenience_Opacity.TabIndex = 8;
+            this.trackBar_Convenience_Opacity.TickFrequency = 20;
+            this.trackBar_Convenience_Opacity.Scroll += new System.EventHandler(this.trackBar_Convenience_Opacity_Scroll);
 
-            // 현재시간 오버레이 투명도 안내 라벨
-            this.label_ClockOverlay_Opacity.AutoSize = true;
-            this.label_ClockOverlay_Opacity.Enabled = false;
-            this.label_ClockOverlay_Opacity.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.label_ClockOverlay_Opacity.Location = new global::System.Drawing.Point(155, 169);
-            this.label_ClockOverlay_Opacity.Name = "label_ClockOverlay_Opacity";
-            this.label_ClockOverlay_Opacity.Size = new global::System.Drawing.Size(165, 20);
-            this.label_ClockOverlay_Opacity.TabIndex = 8;
-            this.label_ClockOverlay_Opacity.Text = "오버레이 투명도";
-            this.label_ClockOverlay_Opacity.UseCompatibleTextRendering = true;
+            // 공용 오버레이 투명도 안내 라벨
+            this.label_Convenience_Opacity.AutoSize = true;
+            this.label_Convenience_Opacity.Enabled = false;
+            this.label_Convenience_Opacity.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
+            this.label_Convenience_Opacity.Location = new global::System.Drawing.Point(155, 173);
+            this.label_Convenience_Opacity.Name = "label_Convenience_Opacity";
+            this.label_Convenience_Opacity.Size = new global::System.Drawing.Size(165, 20);
+            this.label_Convenience_Opacity.TabIndex = 9;
+            this.label_Convenience_Opacity.Text = "오버레이 투명도";
+            this.label_Convenience_Opacity.UseCompatibleTextRendering = true;
             #endregion
 
             #region [2-8. 하단 링크 및 시작 프로그램/저장 버튼 UI 배치 (하단 좌하 / 하단 우하)]
@@ -810,7 +823,7 @@
             ((System.ComponentModel.ISupportInitialize)(this.Mouse_Opacity)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.trackBar_Mouse_Speed)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.Skill_Range_Opacity)).EndInit();
-            ((System.ComponentModel.ISupportInitialize)(this.trackBar_ClockOverlay_Opacity)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.trackBar_Convenience_Opacity)).EndInit();
             base.ResumeLayout(false);
             this.PerformLayout();
             #endregion
@@ -846,8 +859,9 @@
             this.toolTip1.SetToolTip(this.checkBox_SpaceToEnter_Enable, "1~5 키 입력 후 지정된 시간 동안 Space 키를 Enter 키로 치환합니다.");
             this.toolTip1.SetToolTip(this.textBox_SpaceToEnter_Duration, "Space → Enter 치환 유지 시간을 입력합니다 (ms, 최대 2000ms).");
             this.toolTip1.SetToolTip(this.checkBox_ClockOverlay_Enable, "게임 화면에 현재시간 오버레이를 표시합니다.");
-            this.toolTip1.SetToolTip(this.trackBar_ClockOverlay_Opacity, "현재시간 오버레이의 투명도를 조절합니다 (0~100).");
-            this.toolTip1.SetToolTip(this.comboBox_ClockOverlay_FontSize, "현재시간 오버레이 글씨 크기를 선택합니다.");
+            this.toolTip1.SetToolTip(this.checkBox_NgsxOverlay_Enable, "TalesWeaver 미포커스 5초 후 InphaseNXD.exe 및 grap-core64.aes 동작 상태를 우측 하단에 표시합니다.");
+            this.toolTip1.SetToolTip(this.trackBar_Convenience_Opacity, "편의 기능 오버레이의 투명도를 조절합니다 (0~100).");
+            this.toolTip1.SetToolTip(this.comboBox_Convenience_FontSize, "편의 기능 오버레이 글씨 크기를 선택합니다.");
 
             // 퀵슬롯 빠른 사용 그룹 툴팁
             this.toolTip1.SetToolTip(this.button_QuickSlot_Enable, "퀵슬롯 빠른 사용 기능의 활성화/비활성화 상태를 전환합니다.");
@@ -986,14 +1000,16 @@
         private global::System.Windows.Forms.Panel panel_ConvenienceSeparator1;
         /// <summary>현재시간 오버레이 표시 체크박스</summary>
         private global::System.Windows.Forms.CheckBox checkBox_ClockOverlay_Enable;
-        /// <summary>현재시간 오버레이 투명도 조절 트랙바 (0~100)</summary>
-        private global::System.Windows.Forms.TrackBar trackBar_ClockOverlay_Opacity;
-        /// <summary>현재시간 오버레이 투명도 안내 라벨</summary>
-        private global::System.Windows.Forms.Label label_ClockOverlay_Opacity;
-        /// <summary>현재시간 오버레이 글씨 크기 선택 콤보박스</summary>
-        private global::System.Windows.Forms.ComboBox comboBox_ClockOverlay_FontSize;
-        /// <summary>현재시간 오버레이 글씨 크기 안내 라벨</summary>
-        private global::System.Windows.Forms.Label label_ClockOverlay_FontSize;
+        /// <summary>NGS-X 동작확인 오버레이 표시 체크박스</summary>
+        private global::System.Windows.Forms.CheckBox checkBox_NgsxOverlay_Enable;
+        /// <summary>편의 기능 오버레이 공용 투명도 조절 트랙바 (0~100)</summary>
+        private System.Windows.Forms.TrackBar trackBar_Convenience_Opacity;
+        /// <summary>편의 기능 오버레이 공용 투명도 안내 라벨</summary>
+        private global::System.Windows.Forms.Label label_Convenience_Opacity;
+        /// <summary>편의 기능 오버레이 공용 글씨 크기 선택 콤보박스</summary>
+        private global::System.Windows.Forms.ComboBox comboBox_Convenience_FontSize;
+        /// <summary>편의 기능 오버레이 공용 글씨 크기 안내 라벨</summary>
+        private global::System.Windows.Forms.Label label_Convenience_FontSize;
         #endregion
 
         #region [3-8. 퀵슬롯 빠른 사용 설정 관련 필드]
