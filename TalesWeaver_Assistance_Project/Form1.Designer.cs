@@ -45,6 +45,9 @@
             this.label2 = new global::System.Windows.Forms.Label();
             this.Mouse_Opacity = new System.Windows.Forms.TrackBar();
             ((System.ComponentModel.ISupportInitialize)(this.Mouse_Opacity)).BeginInit();
+            this.trackBar_Mouse_Speed = new System.Windows.Forms.TrackBar();
+            ((System.ComponentModel.ISupportInitialize)(this.trackBar_Mouse_Speed)).BeginInit();
+            this.label_Mouse_Speed = new global::System.Windows.Forms.Label();
             this.comboBox_ClockOverlay_FontSize = new global::System.Windows.Forms.ComboBox();
             this.label_ClockOverlay_FontSize = new global::System.Windows.Forms.Label();
 
@@ -116,6 +119,7 @@
             this.groupBox_Convenience.SuspendLayout();
             this.groupBox_QuickSlot.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.Mouse_Opacity)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.trackBar_Mouse_Speed)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.Skill_Range_Opacity)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.trackBar_ClockOverlay_Opacity)).BeginInit();
             base.SuspendLayout();
@@ -141,11 +145,13 @@
             this.groupBox_CustomCursor.Controls.Add(this.label1);
             this.groupBox_CustomCursor.Controls.Add(this.Mouse_Opacity);
             this.groupBox_CustomCursor.Controls.Add(this.label2);
+            this.groupBox_CustomCursor.Controls.Add(this.trackBar_Mouse_Speed);
+            this.groupBox_CustomCursor.Controls.Add(this.label_Mouse_Speed);
 
             this.groupBox_CustomCursor.Font = new global::System.Drawing.Font("Segoe UI", 11f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
             this.groupBox_CustomCursor.Location = new global::System.Drawing.Point(355, 50);
             this.groupBox_CustomCursor.Name = "groupBox_CustomCursor";
-            this.groupBox_CustomCursor.Size = new global::System.Drawing.Size(330, 234);
+            this.groupBox_CustomCursor.Size = new global::System.Drawing.Size(330, 254);
             this.groupBox_CustomCursor.TabIndex = 1;
             this.groupBox_CustomCursor.TabStop = false;
             this.groupBox_CustomCursor.Text = "커서";
@@ -153,9 +159,9 @@
 
             // 커서 오버레이 활성/비활성 토글 버튼
             this.button_CursorOverlay_Enable.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Bold, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.button_CursorOverlay_Enable.Location = new global::System.Drawing.Point(15, 27);
+            this.button_CursorOverlay_Enable.Location = new global::System.Drawing.Point(15, 24);
             this.button_CursorOverlay_Enable.Name = "button_CursorOverlay_Enable";
-            this.button_CursorOverlay_Enable.Size = new global::System.Drawing.Size(300, 30);
+            this.button_CursorOverlay_Enable.Size = new global::System.Drawing.Size(300, 26);
             this.button_CursorOverlay_Enable.TabIndex = 0;
             this.button_CursorOverlay_Enable.Text = "활성";
             this.button_CursorOverlay_Enable.UseCompatibleTextRendering = true;
@@ -164,7 +170,7 @@
 
             // 커서 프리셋 선택 콤보박스
             this.comboBox_CursorPreset.DropDownStyle = global::System.Windows.Forms.ComboBoxStyle.DropDownList;
-            this.comboBox_CursorPreset.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
+            this.comboBox_CursorPreset.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
             this.comboBox_CursorPreset.Items.AddRange(new object[]
             {
                 "기본 커서 (Default)",
@@ -172,47 +178,48 @@
                 "레드 커서 (Red)",
                 "사용자 커서 (Custom)"
             });
-            this.comboBox_CursorPreset.Location = new global::System.Drawing.Point(15, 76);
+            this.comboBox_CursorPreset.Location = new global::System.Drawing.Point(15, 56);
             this.comboBox_CursorPreset.Name = "comboBox_CursorPreset";
-            this.comboBox_CursorPreset.Size = new global::System.Drawing.Size(212, 25);
+            this.comboBox_CursorPreset.Size = new global::System.Drawing.Size(212, 23);
             this.comboBox_CursorPreset.TabIndex = 2;
             this.comboBox_CursorPreset.SelectedIndexChanged += new System.EventHandler(this.comboBox_CursorPreset_SelectedIndexChanged);
 
             // 사용자 커서 이미지 파일 선택 버튼
             this.button_BrowseCursorImage.Enabled = false;
             this.button_BrowseCursorImage.Font = new global::System.Drawing.Font("Segoe UI", 8.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.button_BrowseCursorImage.Location = new global::System.Drawing.Point(233, 76);
+            this.button_BrowseCursorImage.Location = new global::System.Drawing.Point(233, 56);
             this.button_BrowseCursorImage.Name = "button_BrowseCursorImage";
-            this.button_BrowseCursorImage.Size = new global::System.Drawing.Size(82, 25);
+            this.button_BrowseCursorImage.Size = new global::System.Drawing.Size(82, 23);
             this.button_BrowseCursorImage.TabIndex = 3;
             this.button_BrowseCursorImage.Text = "파일 선택";
             this.button_BrowseCursorImage.UseVisualStyleBackColor = true;
             this.button_BrowseCursorImage.Click += new System.EventHandler(this.button_BrowseCursorImage_Click);
 
             // 커서 크기 입력 텍스트박스
-            this.textBox_Mouse_Size.Font = new global::System.Drawing.Font("Segoe UI", 11f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
+            this.textBox_Mouse_Size.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
             this.textBox_Mouse_Size.ImeMode = global::System.Windows.Forms.ImeMode.Disable;
-            this.textBox_Mouse_Size.Location = new global::System.Drawing.Point(15, 124);
+            this.textBox_Mouse_Size.Location = new global::System.Drawing.Point(15, 90);
             this.textBox_Mouse_Size.MaxLength = 3;
             this.textBox_Mouse_Size.Name = "textBox_Mouse_Size";
-            this.textBox_Mouse_Size.Size = new global::System.Drawing.Size(130, 27);
+            this.textBox_Mouse_Size.Size = new global::System.Drawing.Size(130, 24);
             this.textBox_Mouse_Size.TabIndex = 4;
             this.textBox_Mouse_Size.KeyDown += new global::System.Windows.Forms.KeyEventHandler(this.textBox_KeyDown);
 
             // 커서 크기 안내 라벨
             this.label1.AutoSize = true;
-            this.label1.Font = new global::System.Drawing.Font("Segoe UI", 10f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.label1.Location = new global::System.Drawing.Point(155, 128);
+            this.label1.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
+            this.label1.Location = new global::System.Drawing.Point(155, 93);
             this.label1.Name = "label1";
-            this.label1.Size = new global::System.Drawing.Size(150, 25);
+            this.label1.Size = new global::System.Drawing.Size(150, 20);
             this.label1.TabIndex = 5;
             this.label1.Text = "커서 크기 (px)";
             this.label1.UseCompatibleTextRendering = true;
 
             // 커서 투명도 조절 트랙바 (0~255)
-            this.Mouse_Opacity.Location = new global::System.Drawing.Point(15, 174);
+            this.Mouse_Opacity.AutoSize = false;
+            this.Mouse_Opacity.Location = new global::System.Drawing.Point(15, 128);
             this.Mouse_Opacity.Name = "Mouse_Opacity";
-            this.Mouse_Opacity.Size = new global::System.Drawing.Size(130, 45);
+            this.Mouse_Opacity.Size = new global::System.Drawing.Size(130, 32);
             this.Mouse_Opacity.TabIndex = 6;
             this.Mouse_Opacity.Maximum = 255;
             this.Mouse_Opacity.TickFrequency = 51;
@@ -220,13 +227,35 @@
 
             // 커서 투명도 안내 라벨
             this.label2.AutoSize = true;
-            this.label2.Font = new global::System.Drawing.Font("Segoe UI", 10f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.label2.Location = new global::System.Drawing.Point(155, 187);
+            this.label2.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
+            this.label2.Location = new global::System.Drawing.Point(155, 133);
             this.label2.Name = "label2";
-            this.label2.Size = new global::System.Drawing.Size(150, 25);
+            this.label2.Size = new global::System.Drawing.Size(150, 20);
             this.label2.TabIndex = 7;
             this.label2.Text = "커서 투명도";
             this.label2.UseCompatibleTextRendering = true;
+
+            // 마우스 포인트 속도 조절 트랙바 (1~20)
+            this.trackBar_Mouse_Speed.AutoSize = false;
+            this.trackBar_Mouse_Speed.Location = new global::System.Drawing.Point(15, 212);
+            this.trackBar_Mouse_Speed.Maximum = 20;
+            this.trackBar_Mouse_Speed.Minimum = 1;
+            this.trackBar_Mouse_Speed.Name = "trackBar_Mouse_Speed";
+            this.trackBar_Mouse_Speed.Size = new global::System.Drawing.Size(130, 32);
+            this.trackBar_Mouse_Speed.TabIndex = 10;
+            this.trackBar_Mouse_Speed.TickFrequency = 5;
+            this.trackBar_Mouse_Speed.Value = 10;
+            this.trackBar_Mouse_Speed.Scroll += new System.EventHandler(this.trackBar_Mouse_Speed_Scroll);
+
+            // 마우스 포인트 속도 안내 라벨
+            this.label_Mouse_Speed.AutoSize = true;
+            this.label_Mouse_Speed.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
+            this.label_Mouse_Speed.Location = new global::System.Drawing.Point(155, 217);
+            this.label_Mouse_Speed.Name = "label_Mouse_Speed";
+            this.label_Mouse_Speed.Size = new global::System.Drawing.Size(160, 20);
+            this.label_Mouse_Speed.TabIndex = 11;
+            this.label_Mouse_Speed.Text = "포인트 속도 (10/20)";
+            this.label_Mouse_Speed.UseCompatibleTextRendering = true;
             #endregion
 
             #region [2-5. 퀵슬롯 빠른 사용 그룹 UI 배치 및 속성 설정 (중단 우중)]
@@ -236,9 +265,9 @@
             this.groupBox_QuickSlot.Controls.Add(this.label_QuickSlot_Delay);
 
             this.groupBox_QuickSlot.Font = new global::System.Drawing.Font("Segoe UI", 11f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.groupBox_QuickSlot.Location = new global::System.Drawing.Point(355, 292);
+            this.groupBox_QuickSlot.Location = new global::System.Drawing.Point(355, 312);
             this.groupBox_QuickSlot.Name = "groupBox_QuickSlot";
-            this.groupBox_QuickSlot.Size = new global::System.Drawing.Size(330, 224);
+            this.groupBox_QuickSlot.Size = new global::System.Drawing.Size(330, 200);
             this.groupBox_QuickSlot.TabIndex = 2;
             this.groupBox_QuickSlot.TabStop = false;
             this.groupBox_QuickSlot.Text = "퀵슬롯 빠른 사용";
@@ -246,7 +275,7 @@
 
             // 퀵슬롯 빠른 사용 활성/비활성 토글 버튼
             this.button_QuickSlot_Enable.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Bold, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.button_QuickSlot_Enable.Location = new global::System.Drawing.Point(15, 28);
+            this.button_QuickSlot_Enable.Location = new global::System.Drawing.Point(15, 33);
             this.button_QuickSlot_Enable.Name = "button_QuickSlot_Enable";
             this.button_QuickSlot_Enable.Size = new global::System.Drawing.Size(148, 26);
             this.button_QuickSlot_Enable.TabIndex = 0;
@@ -257,7 +286,7 @@
 
             // 퀵슬롯 실행 단축키 입력 박스
             this.textBox_QuickSlot_Hotkey.Font = new global::System.Drawing.Font("Segoe UI", 9f, global::System.Drawing.FontStyle.Bold, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.textBox_QuickSlot_Hotkey.Location = new global::System.Drawing.Point(169, 28);
+            this.textBox_QuickSlot_Hotkey.Location = new global::System.Drawing.Point(169, 33);
             this.textBox_QuickSlot_Hotkey.Name = "textBox_QuickSlot_Hotkey";
             this.textBox_QuickSlot_Hotkey.ReadOnly = true;
             this.textBox_QuickSlot_Hotkey.Size = new global::System.Drawing.Size(146, 26);
@@ -290,7 +319,7 @@
             // 퀵슬롯 키 간 입력 지연 시간(ms) 입력 텍스트박스
             this.textBox_QuickSlot_Delay.Font = new global::System.Drawing.Font("Segoe UI", 10.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
             this.textBox_QuickSlot_Delay.ImeMode = global::System.Windows.Forms.ImeMode.Disable;
-            this.textBox_QuickSlot_Delay.Location = new global::System.Drawing.Point(15, 166);
+            this.textBox_QuickSlot_Delay.Location = new global::System.Drawing.Point(15, 156);
             this.textBox_QuickSlot_Delay.MaxLength = 4;
             this.textBox_QuickSlot_Delay.Name = "textBox_QuickSlot_Delay";
             this.textBox_QuickSlot_Delay.Size = new global::System.Drawing.Size(130, 26);
@@ -301,7 +330,7 @@
             // 퀵슬롯 입력 지연 시간 안내 라벨
             this.label_QuickSlot_Delay.AutoSize = true;
             this.label_QuickSlot_Delay.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.label_QuickSlot_Delay.Location = new global::System.Drawing.Point(155, 170);
+            this.label_QuickSlot_Delay.Location = new global::System.Drawing.Point(155, 160);
             this.label_QuickSlot_Delay.Name = "label_QuickSlot_Delay";
             this.label_QuickSlot_Delay.Size = new global::System.Drawing.Size(140, 20);
             this.label_QuickSlot_Delay.TabIndex = 15;
@@ -766,6 +795,7 @@
             this.groupBox_QuickSlot.ResumeLayout(false);
             this.groupBox_QuickSlot.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.Mouse_Opacity)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.trackBar_Mouse_Speed)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.Skill_Range_Opacity)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.trackBar_ClockOverlay_Opacity)).EndInit();
             base.ResumeLayout(false);
@@ -782,6 +812,7 @@
             this.toolTip1.SetToolTip(this.button_BrowseCursorImage, "사용자 커서로 사용할 이미지 파일(PNG, JPG, ICO 등)을 선택합니다.");
             this.toolTip1.SetToolTip(this.textBox_Mouse_Size, "커서 오버레이의 크기를 픽셀(px) 단위로 입력합니다.");
             this.toolTip1.SetToolTip(this.Mouse_Opacity, "커서 오버레이의 투명도를 조절합니다 (0~255).");
+            this.toolTip1.SetToolTip(this.trackBar_Mouse_Speed, "마우스 포인트 속도를 조절합니다 (1~20).");
 
             // 스킬 범위 오버레이 그룹 툴팁
             this.toolTip1.SetToolTip(this.button_SkillOverlay_Enable, "스킬 범위 오버레이의 사용/미사용 상태를 전환합니다.");
@@ -874,7 +905,7 @@
         private global::System.Windows.Forms.CheckBox checkBox_StartMinimized;
         #endregion
 
-        #region [3-5. 커서 프리셋, 이미지 및 크기/투명도 통합 그룹 필드]
+        #region [3-5. 커서 프리셋, 이미지 및 크기/투명도/속도 통합 그룹 필드]
         /// <summary>커서 오버레이 통합 설정 그룹박스</summary>
         private global::System.Windows.Forms.GroupBox groupBox_CustomCursor;
         /// <summary>커서 오버레이 사용/미사용 토글 버튼</summary>
@@ -883,6 +914,10 @@
         private global::System.Windows.Forms.Button button_BrowseCursorImage;
         /// <summary>커서 프리셋 선택 콤보박스</summary>
         private global::System.Windows.Forms.ComboBox comboBox_CursorPreset;
+        /// <summary>마우스 포인트 속도 조절 트랙바</summary>
+        private System.Windows.Forms.TrackBar trackBar_Mouse_Speed;
+        /// <summary>마우스 포인트 속도 안내 라벨</summary>
+        private global::System.Windows.Forms.Label label_Mouse_Speed;
         #endregion
 
         #region [3-6. 센터 스킬 영역 오버레이 관련 필드]

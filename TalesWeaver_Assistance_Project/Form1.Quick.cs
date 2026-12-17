@@ -18,12 +18,6 @@ namespace TalesWeaver_Assistance
         private const byte VK_F1 = 0x70;
         /// <summary>F4 키 가상 키 코드(Win32 Virtual-Key Code)</summary>
         private const byte VK_F4 = 0x73;
-        /// <summary>공통 Alt 키 가상 키 코드(VK_MENU)</summary>
-        private const byte VK_MENU = 0x12;
-        /// <summary>왼쪽 Alt 키 가상 키 코드(VK_LMENU)</summary>
-        private const byte VK_LMENU = 0xA4;
-        /// <summary>오른쪽 Alt 키 가상 키 코드(VK_RMENU)</summary>
-        private const byte VK_RMENU = 0xA5;
 
         /// <summary>퀵슬롯 빠른 사용 기능 활성화 여부(기본값: true)</summary>
         private bool _quickSlotEnabled = true;
