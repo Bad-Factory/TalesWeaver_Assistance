@@ -63,7 +63,7 @@ namespace TalesWeaver_Assistance
         private Point _lastClockLocation = new Point(int.MinValue, int.MinValue);
 
         /// <summary>NGS-X 동작확인 오버레이 너비(px)</summary>
-        private const int NGSX_OVERLAY_WIDTH = 310;
+        private const int NGSX_OVERLAY_WIDTH = 240;
         /// <summary>NGS-X 동작확인 오버레이 행 높이(px)</summary>
         private const int NGSX_OVERLAY_ROW_HEIGHT = 34;
         /// <summary>NGS-X 동작확인 오버레이 작업표시줄 상단 여백(px)</summary>
@@ -73,9 +73,9 @@ namespace TalesWeaver_Assistance
         /// <summary>TalesWeaver 미포커스 상태 유지 후 오버레이를 표시할 대기 시간(ms, 5초)</summary>
         private const int NGSX_UNFOCUSED_DELAY_MS = 5000;
         /// <summary>감시 대상 프로세스 1 (확장자 제외 프로세스명)</summary>
-        private const string NGSX_PROC_INPHASE = "InphaseNXD";
+        private const string NGSX_PROC_INPHASE_NAME = "InphaseNXD.exe";
         /// <summary>감시 대상 프로세스 2 (확장자 제외 프로세스명)</summary>
-        private const string NGSX_PROC_GRAP = "grap-core64";
+        private const string NGSX_PROC_GRAP_NAME = "grap-core64.aes";
 
         /// <summary>마우스 클릭 투과 및 비활성 표시를 지원하는 NGS-X 동작확인 오버레이 GDI 폼</summary>
         private GdiForm _ngsxxOverlayForm;
@@ -658,107 +658,129 @@ namespace TalesWeaver_Assistance
             return (rowHeight * 2) + 12;
         }
 
-        private void EnsureNgsxProcessIconsLoaded()
-        {
-            if (this._ngsxxIconsLoaded) return;
-            this._ngsxxIconsLoaded = true;
-
-            try
-            {
-                Process[] inphaseProcs = Process.GetProcessesByName(NGSX_PROC_INPHASE);
-                try
-                {
-                    for (int i = 0; i < inphaseProcs.Length; i++)
-                    {
-                        try
-                        {
-                            string fileName = inphaseProcs[i].MainModule?.FileName;
-                            if (!string.IsNullOrEmpty(fileName) && File.Exists(fileName))
-                            {
-                                this._inphaseIconCache = Icon.ExtractAssociatedIcon(fileName);
-                                break;
-                            }
-                        }
-                        catch
-                        {
-                        }
-                    }
-                }
-                finally
-                {
-                    for (int i = 0; i < inphaseProcs.Length; i++)
-                    {
-                        inphaseProcs[i].Dispose();
-                    }
-                }
-
-                string defaultGrapPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "grap-core64.aes");
-                if (File.Exists(defaultGrapPath))
-                {
-                    this._grapIconCache = Icon.ExtractAssociatedIcon(defaultGrapPath);
-                }
-            }
-            catch
-            {
-            }
-        }
-
-        private static bool IsProcessRunningByName(string processNameWithoutExt, out string resolvedExePath)
+        private static bool IsTargetProcessRunning(string expectedFileNameWithExt, out string resolvedExePath)
         {
             resolvedExePath = null;
-            try
-            {
-                Process[] procs = Process.GetProcessesByName(processNameWithoutExt);
-                try
-                {
-                    if (procs.Length == 0) return false;
-
-                    for (int i = 0; i < procs.Length; i++)
-                    {
-                        try
-                        {
-                            string exePath = procs[i].MainModule?.FileName;
-                            if (!string.IsNullOrEmpty(exePath))
-                            {
-                                resolvedExePath = exePath;
-                                break;
-                            }
-                        }
-                        catch
-                        {
-                        }
-                    }
-
-                    return true;
-                }
-                finally
-                {
-                    for (int i = 0; i < procs.Length; i++)
-                    {
-                        procs[i].Dispose();
-                    }
-                }
-            }
-            catch
+            if (string.IsNullOrWhiteSpace(expectedFileNameWithExt))
             {
                 return false;
             }
-        }
 
-        private void UpdateNgsxIconIfNeeded(ref Icon cachedIcon, string exePath)
-        {
-            if (cachedIcon != null || string.IsNullOrEmpty(exePath) || !File.Exists(exePath))
-            {
-                return;
-            }
+            string targetFileName = expectedFileNameWithExt.Trim();
+            string nameWithoutExt = Path.GetFileNameWithoutExtension(targetFileName);
 
             try
             {
-                cachedIcon = Icon.ExtractAssociatedIcon(exePath);
+                Process[] allProcs = Process.GetProcesses();
+                try
+                {
+                    for (int i = 0; i < allProcs.Length; i++)
+                    {
+                        Process p = allProcs[i];
+                        bool matched = false;
+
+                        try
+                        {
+                            if (!string.IsNullOrEmpty(p.ProcessName) &&
+                                (string.Equals(p.ProcessName, nameWithoutExt, StringComparison.OrdinalIgnoreCase) ||
+                                 string.Equals(p.ProcessName, targetFileName, StringComparison.OrdinalIgnoreCase)))
+                            {
+                                matched = true;
+                            }
+                        }
+                        catch
+                        {
+                        }
+
+                        string modulePath = null;
+                        try
+                        {
+                            modulePath = p.MainModule?.FileName;
+                            if (!string.IsNullOrEmpty(modulePath))
+                            {
+                                string moduleFileName = Path.GetFileName(modulePath);
+                                if (string.Equals(moduleFileName, targetFileName, StringComparison.OrdinalIgnoreCase) ||
+                                    string.Equals(Path.GetFileNameWithoutExtension(moduleFileName), nameWithoutExt, StringComparison.OrdinalIgnoreCase))
+                                {
+                                    matched = true;
+                                }
+                            }
+                        }
+                        catch
+                        {
+                            // 보호된 프로세스(안티치트/NGS-X 등)는 MainModule 접근 시 Win32Exception/AccessDenied 발생 가능
+                        }
+
+                        if (matched)
+                        {
+                            if (!string.IsNullOrEmpty(modulePath))
+                            {
+                                resolvedExePath = modulePath;
+                            }
+                            return true;
+                        }
+                    }
+                }
+                finally
+                {
+                    for (int i = 0; i < allProcs.Length; i++)
+                    {
+                        allProcs[i].Dispose();
+                    }
+                }
             }
             catch
             {
             }
+
+            // MainModule 접근이 차단된 프로세스 대비 Toolhelp 스냅샷으로 실행 파일명 재확인
+            return IsProcessInToolhelpSnapshot(targetFileName, nameWithoutExt);
+        }
+
+        private static bool IsProcessInToolhelpSnapshot(string targetFileName, string nameWithoutExt)
+        {
+            IntPtr snapshot = IntPtr.Zero;
+            try
+            {
+                snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+                if (snapshot == IntPtr.Zero || snapshot == INVALID_HANDLE_VALUE)
+                {
+                    return false;
+                }
+
+                PROCESSENTRY32 entry = new PROCESSENTRY32();
+                entry.dwSize = (uint)System.Runtime.InteropServices.Marshal.SizeOf(typeof(PROCESSENTRY32));
+
+                if (!Process32First(snapshot, ref entry))
+                {
+                    return false;
+                }
+
+                do
+                {
+                    string exeFile = entry.szExeFile;
+                    if (string.IsNullOrEmpty(exeFile)) continue;
+
+                    if (string.Equals(exeFile, targetFileName, StringComparison.OrdinalIgnoreCase) ||
+                        string.Equals(Path.GetFileNameWithoutExtension(exeFile), nameWithoutExt, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return true;
+                    }
+                }
+                while (Process32Next(snapshot, ref entry));
+            }
+            catch
+            {
+            }
+            finally
+            {
+                if (snapshot != IntPtr.Zero && snapshot != INVALID_HANDLE_VALUE)
+                {
+                    CloseHandle(snapshot);
+                }
+            }
+
+            return false;
         }
 
         private bool ShouldShowNgsxOverlayNow()
@@ -789,8 +811,8 @@ namespace TalesWeaver_Assistance
             }
 
             // 지정된 프로세스가 모두 미동작 시 출력하지 않음
-            bool isInphaseRunning = IsProcessRunningByName(NGSX_PROC_INPHASE, out _);
-            bool isGrapRunning = IsProcessRunningByName(NGSX_PROC_GRAP, out _);
+            bool isInphaseRunning = IsTargetProcessRunning(NGSX_PROC_INPHASE_NAME, out _);
+            bool isGrapRunning = IsTargetProcessRunning(NGSX_PROC_GRAP_NAME, out _);
             return isInphaseRunning || isGrapRunning;
         }
 
@@ -812,11 +834,10 @@ namespace TalesWeaver_Assistance
                 return;
             }
 
-            bool isInphaseRunning = IsProcessRunningByName(NGSX_PROC_INPHASE, out string inphasePath);
-            bool isGrapRunning = IsProcessRunningByName(NGSX_PROC_GRAP, out string grapPath);
+            this.EnsureNgsxProcessIconsLoaded();
 
-            this.UpdateNgsxIconIfNeeded(ref this._inphaseIconCache, inphasePath);
-            this.UpdateNgsxIconIfNeeded(ref this._grapIconCache, grapPath);
+            bool isInphaseRunning = IsTargetProcessRunning(NGSX_PROC_INPHASE_NAME, out _);
+            bool isGrapRunning = IsTargetProcessRunning(NGSX_PROC_GRAP_NAME, out _);
 
             int overlayHeight = GetNgsxOverlayHeight(this._convenienceOverlayFontSizePx);
             Point targetLocation = GetNgsxOverlayLocationAboveTaskbar(NGSX_OVERLAY_WIDTH, overlayHeight);
@@ -848,11 +869,11 @@ namespace TalesWeaver_Assistance
                         overlayHeight,
                         this._convenienceOverlayFontSizePx,
                         this._inphaseIconCache ?? this.Icon,
-                        "InphaseNXD.exe",
+                        "TalesWeaver",
                         inphaseStatus,
                         isInphaseRunning,
                         this._grapIconCache ?? this.Icon,
-                        "grap-core64.aes",
+                        "NGS-X",
                         grapStatus,
                         isGrapRunning))
                     {
@@ -1083,6 +1104,92 @@ namespace TalesWeaver_Assistance
             this._talesWeaverUnfocusedSinceTick = 0;
             this._lastNgsxLocation = new Point(int.MinValue, int.MinValue);
             this._lastRenderedNgsxStateKey = string.Empty;
+        }
+
+        private Icon LoadIconFromFormResx(params string[] candidateNames)
+        {
+            if (candidateNames == null || candidateNames.Length == 0)
+            {
+                return null;
+            }
+
+            try
+            {
+                System.ComponentModel.ComponentResourceManager resources =
+                    new System.ComponentModel.ComponentResourceManager(typeof(Form1));
+
+                foreach (string baseName in candidateNames)
+                {
+                    if (string.IsNullOrWhiteSpace(baseName)) continue;
+
+                    string[] variants =
+                    {
+                baseName,
+                baseName.Replace('-', '_'),
+                baseName.Replace('_', '-'),
+                baseName + ".ico",
+                baseName.Replace('-', '_') + ".ico"
+            };
+
+                    foreach (string key in variants)
+                    {
+                        object obj = null;
+                        try
+                        {
+                            obj = resources.GetObject(key);
+                        }
+                        catch
+                        {
+                        }
+
+                        if (obj is Icon icon)
+                        {
+                            return (Icon)icon.Clone();
+                        }
+
+                        if (obj is byte[] rawBytes && rawBytes.Length > 0)
+                        {
+                            using (MemoryStream ms = new MemoryStream(rawBytes))
+                            {
+                                using (Icon loadedIcon = new Icon(ms))
+                                {
+                                    return (Icon)loadedIcon.Clone();
+                                }
+                            }
+                        }
+
+                        if (obj is Bitmap bmp)
+                        {
+                            IntPtr hIcon = bmp.GetHicon();
+                            try
+                            {
+                                using (Icon tempIcon = Icon.FromHandle(hIcon))
+                                {
+                                    return (Icon)tempIcon.Clone();
+                                }
+                            }
+                            finally
+                            {
+                                DestroyIcon(hIcon);
+                            }
+                        }
+                    }
+                }
+            }
+            catch
+            {
+            }
+
+            return null;
+        }
+
+        private void EnsureNgsxProcessIconsLoaded()
+        {
+            if (this._ngsxxIconsLoaded) return;
+            this._ngsxxIconsLoaded = true;
+
+            this._inphaseIconCache = this.LoadIconFromFormResx("InphaseNXD", "InphaseNXD.exe");
+            this._grapIconCache = this.LoadIconFromFormResx("grap-core64", "grap_core64", "grap-core64.aes");
         }
 
         private void DisposeNgsxProcessIcons()
