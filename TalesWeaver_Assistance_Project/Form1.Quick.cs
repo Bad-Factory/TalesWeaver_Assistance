@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Drawing;
 using System.Threading;
 using System.Windows.Forms;
+using Hook;
 
 namespace TalesWeaver_Assistance
 {
@@ -14,10 +15,6 @@ namespace TalesWeaver_Assistance
         private const int DEFAULT_QUICKSLOT_DELAY_MS = 100;
         /// <summary>선택된 퀵슬롯 키 사이에 적용할 최대 입력 지연 시간(ms)</summary>
         private const int MAX_QUICKSLOT_DELAY_MS = 2000;
-        /// <summary>F1 키 가상 키 코드(Win32 Virtual-Key Code)</summary>
-        private const byte VK_F1 = 0x70;
-        /// <summary>F4 키 가상 키 코드(Win32 Virtual-Key Code)</summary>
-        private const byte VK_F4 = 0x73;
 
         /// <summary>퀵슬롯 빠른 사용 기능 활성화 여부(기본값: true)</summary>
         private bool _quickSlotEnabled = true;
@@ -477,7 +474,7 @@ namespace TalesWeaver_Assistance
             byte vk = (byte)key;
 
             // F4 입력 시 Alt 키가 함께 눌려 있으면 Alt 키 업으로 해제하여 Alt+F4 오작동 방지
-            if (vk == VK_F4)
+            if (vk == KeyboardHook.VK_F4)
             {
                 ReleaseAltIfPressed();
             }
@@ -491,17 +488,17 @@ namespace TalesWeaver_Assistance
         /// </summary>
         private static void ReleaseAltIfPressed()
         {
-            if ((GetAsyncKeyState(VK_MENU) & 0x8000) != 0)
+            if ((GetAsyncKeyState(KeyboardHook.VK_MENU) & 0x8000) != 0)
             {
-                keybd_event(VK_MENU, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+                keybd_event(KeyboardHook.VK_MENU, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
             }
-            if ((GetAsyncKeyState(VK_LMENU) & 0x8000) != 0)
+            if ((GetAsyncKeyState(KeyboardHook.VK_LMENU) & 0x8000) != 0)
             {
-                keybd_event(VK_LMENU, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+                keybd_event(KeyboardHook.VK_LMENU, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
             }
-            if ((GetAsyncKeyState(VK_RMENU) & 0x8000) != 0)
+            if ((GetAsyncKeyState(KeyboardHook.VK_RMENU) & 0x8000) != 0)
             {
-                keybd_event(VK_RMENU, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+                keybd_event(KeyboardHook.VK_RMENU, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
             }
         }
         #endregion

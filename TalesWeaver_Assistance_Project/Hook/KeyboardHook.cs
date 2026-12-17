@@ -37,6 +37,23 @@ namespace Hook
         /// <summary>시스템 키 뗌(<c>Alt</c> 조합 등, <c>WM_SYSKEYUP</c>) 윈도우 메시지입니다.</summary>
         public const int WM_SYSKEYUP = 0x0105;
 
+        #region 가상 키 코드 (Virtual-Key Codes)
+        /// <summary>Enter 키 가상 키 코드(VK_RETURN)</summary>
+        public const byte VK_RETURN = 0x0D;
+        /// <summary>공통 Alt 키 가상 키 코드(VK_MENU)</summary>
+        public const byte VK_MENU = 0x12;
+        /// <summary>Space 키 가상 키 코드(VK_SPACE)</summary>
+        public const byte VK_SPACE = 0x20;
+        /// <summary>F1 키 가상 키 코드(VK_F1)</summary>
+        public const byte VK_F1 = 0x70;
+        /// <summary>F4 키 가상 키 코드(VK_F4)</summary>
+        public const byte VK_F4 = 0x73;
+        /// <summary>왼쪽 Alt 키 가상 키 코드(VK_LMENU)</summary>
+        public const byte VK_LMENU = 0xA4;
+        /// <summary>오른쪽 Alt 키 가상 키 코드(VK_RMENU)</summary>
+        public const byte VK_RMENU = 0xA5;
+        #endregion
+
         /// <summary>저수준 키보드 후크 프로시저를 나타내는 Win32 콜백 대리자입니다.</summary>
         private delegate IntPtr LowLevelKeyboardProc(int nCode, IntPtr wParam, IntPtr lParam);
 

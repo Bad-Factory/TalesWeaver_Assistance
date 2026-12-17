@@ -201,7 +201,7 @@
             // 커서 크기 입력 텍스트박스
             this.textBox_Mouse_Size.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
             this.textBox_Mouse_Size.ImeMode = global::System.Windows.Forms.ImeMode.Disable;
-            this.textBox_Mouse_Size.Location = new global::System.Drawing.Point(15, 90);
+            this.textBox_Mouse_Size.Location = new global::System.Drawing.Point(15, 93);
             this.textBox_Mouse_Size.MaxLength = 3;
             this.textBox_Mouse_Size.Name = "textBox_Mouse_Size";
             this.textBox_Mouse_Size.Size = new global::System.Drawing.Size(130, 24);
@@ -211,7 +211,7 @@
             // 커서 크기 안내 라벨
             this.label1.AutoSize = true;
             this.label1.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.label1.Location = new global::System.Drawing.Point(155, 93);
+            this.label1.Location = new global::System.Drawing.Point(155, 96);
             this.label1.Name = "label1";
             this.label1.Size = new global::System.Drawing.Size(150, 20);
             this.label1.TabIndex = 5;
@@ -220,7 +220,7 @@
 
             // 커서 투명도 조절 트랙바 (0~255)
             this.Mouse_Opacity.AutoSize = false;
-            this.Mouse_Opacity.Location = new global::System.Drawing.Point(15, 128);
+            this.Mouse_Opacity.Location = new global::System.Drawing.Point(15, 132);
             this.Mouse_Opacity.Name = "Mouse_Opacity";
             this.Mouse_Opacity.Size = new global::System.Drawing.Size(130, 32);
             this.Mouse_Opacity.TabIndex = 6;
@@ -231,7 +231,7 @@
             // 커서 투명도 안내 라벨
             this.label2.AutoSize = true;
             this.label2.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.label2.Location = new global::System.Drawing.Point(155, 133);
+            this.label2.Location = new global::System.Drawing.Point(155, 138);
             this.label2.Name = "label2";
             this.label2.Size = new global::System.Drawing.Size(150, 20);
             this.label2.TabIndex = 7;

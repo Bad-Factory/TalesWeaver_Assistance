@@ -677,47 +677,18 @@ namespace TalesWeaver_Assistance
                     for (int i = 0; i < allProcs.Length; i++)
                     {
                         Process p = allProcs[i];
-                        bool matched = false;
-
                         try
                         {
-                            if (!string.IsNullOrEmpty(p.ProcessName) &&
-                                (string.Equals(p.ProcessName, nameWithoutExt, StringComparison.OrdinalIgnoreCase) ||
-                                 string.Equals(p.ProcessName, targetFileName, StringComparison.OrdinalIgnoreCase)))
+                            string procName = p.ProcessName;
+                            if (!string.IsNullOrEmpty(procName) &&
+                                (string.Equals(procName, nameWithoutExt, StringComparison.OrdinalIgnoreCase) ||
+                                 string.Equals(procName, targetFileName, StringComparison.OrdinalIgnoreCase)))
                             {
-                                matched = true;
+                                return true;
                             }
                         }
                         catch
                         {
-                        }
-
-                        string modulePath = null;
-                        try
-                        {
-                            modulePath = p.MainModule?.FileName;
-                            if (!string.IsNullOrEmpty(modulePath))
-                            {
-                                string moduleFileName = Path.GetFileName(modulePath);
-                                if (string.Equals(moduleFileName, targetFileName, StringComparison.OrdinalIgnoreCase) ||
-                                    string.Equals(Path.GetFileNameWithoutExtension(moduleFileName), nameWithoutExt, StringComparison.OrdinalIgnoreCase))
-                                {
-                                    matched = true;
-                                }
-                            }
-                        }
-                        catch
-                        {
-                            // 보호된 프로세스(안티치트/NGS-X 등)는 MainModule 접근 시 Win32Exception/AccessDenied 발생 가능
-                        }
-
-                        if (matched)
-                        {
-                            if (!string.IsNullOrEmpty(modulePath))
-                            {
-                                resolvedExePath = modulePath;
-                            }
-                            return true;
                         }
                     }
                 }
@@ -733,7 +704,7 @@ namespace TalesWeaver_Assistance
             {
             }
 
-            // MainModule 접근이 차단된 프로세스 대비 Toolhelp 스냅샷으로 실행 파일명 재확인
+            // 32/64비트 아키텍처 차이 및 보호 프로세스 권한 제한 대비 Toolhelp 스냅샷으로 실행 파일명 확인
             return IsProcessInToolhelpSnapshot(targetFileName, nameWithoutExt);
         }
 
@@ -1346,8 +1317,8 @@ namespace TalesWeaver_Assistance
 
         private static void SendEnterKey()
         {
-            keybd_event(VK_RETURN, 0, 0, UIntPtr.Zero);
-            keybd_event(VK_RETURN, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
+            keybd_event(KeyboardHook.VK_RETURN, 0, 0, UIntPtr.Zero);
+            keybd_event(KeyboardHook.VK_RETURN, 0, KEYEVENTF_KEYUP, UIntPtr.Zero);
         }
         #endregion
     }
