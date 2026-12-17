@@ -39,6 +39,13 @@ namespace TalesWeaver_Assistance
         private const int VK_SPACE = 0x20;
         /// <summary>Enter 키 가상 키 코드(VK_RETURN)</summary>
         private const int VK_RETURN = 0x0D;
+
+        /// <summary>공통 Alt 키 가상 키 코드(VK_MENU)</summary>
+        private const byte VK_MENU = 0x12;
+        /// <summary>왼쪽 Alt 키 가상 키 코드(VK_LMENU)</summary>
+        private const byte VK_LMENU = 0xA4;
+        /// <summary>오른쪽 Alt 키 가상 키 코드(VK_RMENU)</summary>
+        private const byte VK_RMENU = 0xA5;
         /// <summary>키 업(Key Up) 이벤트 플래그(KEYEVENTF_KEYUP)</summary>
         private const uint KEYEVENTF_KEYUP = 0x0002;
         #endregion
@@ -203,6 +210,7 @@ namespace TalesWeaver_Assistance
             {
                 this.label1,
                 this.label2,
+                this.label_Mouse_Speed,
                 this.label_Skill_Range,
                 this.label_Skill_AttackRange,
                 this.label_Skill_RangeOpacity,
@@ -589,11 +597,13 @@ namespace TalesWeaver_Assistance
             if (!isActive)
             {
                 this.HideCursorOverlay();
+                this.SyncSystemMouseSettingsByActiveState();
                 this.HideSkillOverlay();
                 this.HideClockOverlay();
                 return;
             }
 
+            this.SyncSystemMouseSettingsByActiveState();
             this.ShowCursorOverlay();
             this.ShowSkillOverlayIfEnabled();
             this.EnsureCursorOverlayAboveOverlay();
