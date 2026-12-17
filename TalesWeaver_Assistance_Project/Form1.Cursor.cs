@@ -10,7 +10,7 @@ namespace TalesWeaver_Assistance
 {
     public partial class Form1
     {
-        #region [0. 포인트 속도 Win32 선언]
+        #region [0. 포인트 속도 및 커서 고정 Win32 선언]
         private const uint SPI_GETMOUSESPEED = 0x0070;
         private const uint SPI_SETMOUSESPEED = 0x0071;
         private const uint SPIF_SENDCHANGE = 0x02;
@@ -26,11 +26,23 @@ namespace TalesWeaver_Assistance
             uint uiParam,
             IntPtr pvParam,
             uint fWinIni);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool ClipCursor(ref RECT lpRect);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool ClipCursor(IntPtr lpRect);
         #endregion
 
-        #region [1. 커서 오버레이 및 포인터 속도 필드 및 상태 변수]
+        #region [1. 커서 오버레이, 포인터 속도 및 커서 고정 필드]
         /// <summary>커서 오버레이 기능 사용 여부 (기본값: true = 활성)</summary>
         private bool _cursorOverlayEnabled = true;
+        /// <summary>게임 창 포커스 중 커서를 게임 화면 내부로 고정할지 여부 (기본값: false)</summary>
+        private bool _cursorClipEnabled;
+        /// <summary>현재 ClipCursor 제한이 적용 중인지 여부</summary>
+        private bool _isCursorClipApplied;
         /// <summary>마우스 커서 오버레이를 표시하는 GDI 레이어드 투명 폼</summary>
         private GdiForm mCursorForm;
         /// <summary>현재 렌더링 중인 마우스 커서 비트맵 캐시</summary>
@@ -82,12 +94,14 @@ namespace TalesWeaver_Assistance
 
             this.SyncMouseSpeedTrackBarUi();
             this.SyncSystemMouseSettingsByActiveState();
+            this.SyncCursorClipState();
 
             this._isMousePressedCached = IsAnyMouseButtonPressed();
             this._isCursorTintActiveCached = this._isMousePressedCached || IsAltKeyPressed();
             this.UpdatePresetSelection();
             this.SetCursor();
             this.SyncCursorOverlayEnableUi();
+            this.SyncCursorClipEnableUi();
         }
 
         /// <summary>
@@ -100,16 +114,19 @@ namespace TalesWeaver_Assistance
 
             this.SyncMouseSpeedTrackBarUi();
             this.SyncSystemMouseSettingsByActiveState();
+            this.SyncCursorClipState();
             this.UpdatePresetSelection();
             this.SetCursor();
             this.SyncCursorOverlayEnableUi();
+            this.SyncCursorClipEnableUi();
         }
 
         /// <summary>
-        /// 커서 오버레이 폼 및 캐싱된 커서 비트맵 리소스를 해제하고 시스템 마우스 설정을 복원합니다.
+        /// 커서 오버레이 폼 및 캐싱된 커서 비트맵 리소스를 해제하고 시스템 마우스 설정 및 커서 제한을 복원합니다.
         /// </summary>
         private void DisposeCursorModule()
         {
+            this.ReleaseCursorClip();
             this.RestoreOriginalSystemMouseSettings();
 
             if (this.mCursorForm != null)
@@ -126,7 +143,7 @@ namespace TalesWeaver_Assistance
         }
         #endregion
 
-        #region [2-1. 마우스 포인트 속도 제어]
+        #region [2-1. 마우스 포인트 속도 및 게임 내 커서 고정 제어]
         private void CaptureOriginalSystemMouseSettings()
         {
             try
@@ -198,6 +215,100 @@ namespace TalesWeaver_Assistance
             }
         }
 
+        private void ReleaseCursorClip()
+        {
+            try
+            {
+                if (this._isCursorClipApplied)
+                {
+                    ClipCursor(IntPtr.Zero);
+                    this._isCursorClipApplied = false;
+                }
+            }
+            catch
+            {
+            }
+        }
+
+        /// <summary>
+        /// 게임 창이 포커스 중이고 커서 고정 옵션이 켜져 있을 때만 게임 클라이언트 영역으로 커서 이동을 제한합니다.
+        /// </summary>
+        private void SyncCursorClipState()
+        {
+            try
+            {
+                if (!this._cursorClipEnabled || !this.IsTargetProcessFocused())
+                {
+                    this.ReleaseCursorClip();
+                    return;
+                }
+
+                IntPtr hWnd = this.GetTargetProcessWindowHandle();
+                if (hWnd == IntPtr.Zero || !IsWindowVisible(hWnd))
+                {
+                    this.ReleaseCursorClip();
+                    return;
+                }
+
+                if (!GetClientRect(hWnd, out RECT clientRect))
+                {
+                    this.ReleaseCursorClip();
+                    return;
+                }
+
+                Point topLeft = new Point(clientRect.Left, clientRect.Top);
+                Point bottomRight = new Point(clientRect.Right, clientRect.Bottom);
+
+                if (!ClientToScreen(hWnd, ref topLeft) || !ClientToScreen(hWnd, ref bottomRight))
+                {
+                    this.ReleaseCursorClip();
+                    return;
+                }
+
+                if (bottomRight.X <= topLeft.X || bottomRight.Y <= topLeft.Y)
+                {
+                    this.ReleaseCursorClip();
+                    return;
+                }
+
+                RECT screenClipRect = new RECT
+                {
+                    Left = topLeft.X,
+                    Top = topLeft.Y,
+                    Right = bottomRight.X,
+                    Bottom = bottomRight.Y
+                };
+
+                if (ClipCursor(ref screenClipRect))
+                {
+                    this._isCursorClipApplied = true;
+                }
+            }
+            catch
+            {
+                this.ReleaseCursorClip();
+            }
+        }
+
+        private void SyncCursorClipEnableUi()
+        {
+            if (this.button_CursorClip_Enable == null) return;
+
+            this.button_CursorClip_Enable.UseVisualStyleBackColor = false;
+            if (this._cursorClipEnabled)
+            {
+                this.button_CursorClip_Enable.Text = "커서 고정: ON";
+                this.button_CursorClip_Enable.BackColor = StormyIceTint;
+                this.button_CursorClip_Enable.ForeColor = StormyDarkNavy;
+            }
+            else
+            {
+                this.button_CursorClip_Enable.Text = "커서 고정: OFF";
+                this.button_CursorClip_Enable.BackColor = StormyCardBg;
+                this.button_CursorClip_Enable.ForeColor = StormySteel;
+            }
+        }
+
         private void SyncMouseSpeedTrackBarUi()
         {
             if (this.trackBar_Mouse_Speed != null)
@@ -225,6 +336,20 @@ namespace TalesWeaver_Assistance
             catch (Exception ex)
             {
                 MessageBox.Show("포인트 속도 조절 중 오류 발생: " + ex.Message);
+            }
+        }
+
+        private void button_CursorClip_Enable_Click(object sender, EventArgs e)
+        {
+            try
+            {
+                this._cursorClipEnabled = !this._cursorClipEnabled;
+                this.SyncCursorClipEnableUi();
+                this.SyncCursorClipState();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("커서 고정 상태 변경 실패: " + ex.Message, "Error", MessageBoxButtons.OK, MessageBoxIcon.Hand);
             }
         }
         #endregion
@@ -358,6 +483,7 @@ namespace TalesWeaver_Assistance
             this.NormalizeCursorSettings();
             this.SyncMouseSpeedTrackBarUi();
             this.SyncSystemMouseSettingsByActiveState();
+            this.SyncCursorClipState();
 
             this.UpdatePresetSelection();
             this._isMousePressedCached = IsAnyMouseButtonPressed();
@@ -385,6 +511,11 @@ namespace TalesWeaver_Assistance
             if (key == "CursorOverlay_Enable" && bool.TryParse(value, out bool parsedCursorEnable))
             {
                 this._cursorOverlayEnabled = parsedCursorEnable;
+                return true;
+            }
+            if (key == "CursorClip_Enable" && bool.TryParse(value, out bool parsedCursorClip))
+            {
+                this._cursorClipEnabled = parsedCursorClip;
                 return true;
             }
             if (key == "Mouse_Speed" && int.TryParse(value, out int parsedSpeed))

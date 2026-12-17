@@ -48,8 +48,7 @@
             this.trackBar_Mouse_Speed = new System.Windows.Forms.TrackBar();
             ((System.ComponentModel.ISupportInitialize)(this.trackBar_Mouse_Speed)).BeginInit();
             this.label_Mouse_Speed = new global::System.Windows.Forms.Label();
-            this.comboBox_ClockOverlay_FontSize = new global::System.Windows.Forms.ComboBox();
-            this.label_ClockOverlay_FontSize = new global::System.Windows.Forms.Label();
+            this.button_CursorClip_Enable = new global::System.Windows.Forms.Button();
 
             // 전역 툴팁 컴포넌트 생성
             this.toolTip1 = new global::System.Windows.Forms.ToolTip();
@@ -96,6 +95,8 @@
             this.trackBar_ClockOverlay_Opacity = new global::System.Windows.Forms.TrackBar();
             ((System.ComponentModel.ISupportInitialize)(this.trackBar_ClockOverlay_Opacity)).BeginInit();
             this.label_ClockOverlay_Opacity = new global::System.Windows.Forms.Label();
+            this.comboBox_ClockOverlay_FontSize = new global::System.Windows.Forms.ComboBox();
+            this.label_ClockOverlay_FontSize = new global::System.Windows.Forms.Label();
 
             // 퀵슬롯 빠른 사용 그룹박스 및 하위 컨트롤(F1~F12 배열 포함) 생성
             this.groupBox_QuickSlot = new global::System.Windows.Forms.GroupBox();
@@ -147,6 +148,7 @@
             this.groupBox_CustomCursor.Controls.Add(this.label2);
             this.groupBox_CustomCursor.Controls.Add(this.trackBar_Mouse_Speed);
             this.groupBox_CustomCursor.Controls.Add(this.label_Mouse_Speed);
+            this.groupBox_CustomCursor.Controls.Add(this.button_CursorClip_Enable);
 
             this.groupBox_CustomCursor.Font = new global::System.Drawing.Font("Segoe UI", 11f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
             this.groupBox_CustomCursor.Location = new global::System.Drawing.Point(355, 50);
@@ -235,9 +237,9 @@
             this.label2.Text = "커서 투명도";
             this.label2.UseCompatibleTextRendering = true;
 
-            // 마우스 포인트 속도 조절 트랙바 (1~20)
+            // 마우스 포인트 속도 조절 트랙바 (1~20) - 커서 투명도 바로 아래로 이동
             this.trackBar_Mouse_Speed.AutoSize = false;
-            this.trackBar_Mouse_Speed.Location = new global::System.Drawing.Point(15, 212);
+            this.trackBar_Mouse_Speed.Location = new global::System.Drawing.Point(15, 171);
             this.trackBar_Mouse_Speed.Maximum = 20;
             this.trackBar_Mouse_Speed.Minimum = 1;
             this.trackBar_Mouse_Speed.Name = "trackBar_Mouse_Speed";
@@ -247,15 +249,26 @@
             this.trackBar_Mouse_Speed.Value = 10;
             this.trackBar_Mouse_Speed.Scroll += new System.EventHandler(this.trackBar_Mouse_Speed_Scroll);
 
-            // 마우스 포인트 속도 안내 라벨
+            // 마우스 포인트 속도 안내 라벨 - 커서 투명도 라벨 바로 아래로 이동
             this.label_Mouse_Speed.AutoSize = true;
             this.label_Mouse_Speed.Font = new global::System.Drawing.Font("Segoe UI", 9.5f, global::System.Drawing.FontStyle.Regular, global::System.Drawing.GraphicsUnit.Point, 0);
-            this.label_Mouse_Speed.Location = new global::System.Drawing.Point(155, 217);
+            this.label_Mouse_Speed.Location = new global::System.Drawing.Point(155, 175);
             this.label_Mouse_Speed.Name = "label_Mouse_Speed";
             this.label_Mouse_Speed.Size = new global::System.Drawing.Size(160, 20);
             this.label_Mouse_Speed.TabIndex = 11;
             this.label_Mouse_Speed.Text = "포인트 속도 (10/20)";
             this.label_Mouse_Speed.UseCompatibleTextRendering = true;
+
+            // 게임 내 커서 고정 토글 버튼
+            this.button_CursorClip_Enable.Font = new global::System.Drawing.Font("Segoe UI", 8.5f, global::System.Drawing.FontStyle.Bold, global::System.Drawing.GraphicsUnit.Point, 0);
+            this.button_CursorClip_Enable.Location = new global::System.Drawing.Point(15, 212);
+            this.button_CursorClip_Enable.Name = "button_CursorClip_Enable";
+            this.button_CursorClip_Enable.Size = new global::System.Drawing.Size(300, 26);
+            this.button_CursorClip_Enable.TabIndex = 12;
+            this.button_CursorClip_Enable.Text = "커서 고정: OFF";
+            this.button_CursorClip_Enable.UseCompatibleTextRendering = true;
+            this.button_CursorClip_Enable.UseVisualStyleBackColor = false;
+            this.button_CursorClip_Enable.Click += new System.EventHandler(this.button_CursorClip_Enable_Click);
             #endregion
 
             #region [2-5. 퀵슬롯 빠른 사용 그룹 UI 배치 및 속성 설정 (중단 우중)]
@@ -813,6 +826,7 @@
             this.toolTip1.SetToolTip(this.textBox_Mouse_Size, "커서 오버레이의 크기를 픽셀(px) 단위로 입력합니다.");
             this.toolTip1.SetToolTip(this.Mouse_Opacity, "커서 오버레이의 투명도를 조절합니다 (0~255).");
             this.toolTip1.SetToolTip(this.trackBar_Mouse_Speed, "마우스 포인트 속도를 조절합니다 (1~20).");
+            this.toolTip1.SetToolTip(this.button_CursorClip_Enable, "게임 창이 포커스 중일 때 커서가 게임 창 밖으로 벗어나지 않도록 고정합니다.");
 
             // 스킬 범위 오버레이 그룹 툴팁
             this.toolTip1.SetToolTip(this.button_SkillOverlay_Enable, "스킬 범위 오버레이의 사용/미사용 상태를 전환합니다.");
@@ -918,6 +932,8 @@
         private System.Windows.Forms.TrackBar trackBar_Mouse_Speed;
         /// <summary>마우스 포인트 속도 안내 라벨</summary>
         private global::System.Windows.Forms.Label label_Mouse_Speed;
+        /// <summary>게임 창 포커스 중 커서 화면 제한 토글 버튼</summary>
+        private global::System.Windows.Forms.Button button_CursorClip_Enable;
         #endregion
 
         #region [3-6. 센터 스킬 영역 오버레이 관련 필드]
