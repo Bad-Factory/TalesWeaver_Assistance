@@ -35,17 +35,7 @@ namespace TalesWeaver_Assistance
         #region [1-2. Win32 API 상수 및 가상 키 코드]
         /// <summary>창을 활성화하지 않고 표시하기 위한 ShowWindow 명령 상수(SW_SHOWNOACTIVATE)</summary>
         private const int SW_SHOWNOACTIVATE = 4;
-        /// <summary>Space 키 가상 키 코드(VK_SPACE)</summary>
-        private const int VK_SPACE = 0x20;
-        /// <summary>Enter 키 가상 키 코드(VK_RETURN)</summary>
-        private const int VK_RETURN = 0x0D;
 
-        /// <summary>공통 Alt 키 가상 키 코드(VK_MENU)</summary>
-        private const byte VK_MENU = 0x12;
-        /// <summary>왼쪽 Alt 키 가상 키 코드(VK_LMENU)</summary>
-        private const byte VK_LMENU = 0xA4;
-        /// <summary>오른쪽 Alt 키 가상 키 코드(VK_RMENU)</summary>
-        private const byte VK_RMENU = 0xA5;
         /// <summary>키 업(Key Up) 이벤트 플래그(KEYEVENTF_KEYUP)</summary>
         private const uint KEYEVENTF_KEYUP = 0x0002;
         #endregion
@@ -486,12 +476,18 @@ namespace TalesWeaver_Assistance
                     GetWindowThreadProcessId(fgWindow, out uint fgPid);
                     if (fgPid != 0)
                     {
-                        using (Process fgProc = Process.GetProcessById((int)fgPid))
+                        try
                         {
-                            if (string.Equals(fgProc.ProcessName, TARGET_PROCESS_NAME, StringComparison.OrdinalIgnoreCase) && IsWindowVisible(fgWindow))
+                            using (Process fgProc = Process.GetProcessById((int)fgPid))
                             {
-                                return fgWindow;
+                                if (string.Equals(fgProc.ProcessName, TARGET_PROCESS_NAME, StringComparison.OrdinalIgnoreCase) && IsWindowVisible(fgWindow))
+                                {
+                                    return fgWindow;
+                                }
                             }
+                        }
+                        catch
+                        {
                         }
                     }
                 }
@@ -502,28 +498,40 @@ namespace TalesWeaver_Assistance
                     for (int i = 0; i < procs.Length; i++)
                     {
                         Process p = procs[i];
-                        if (p.MainWindowHandle != IntPtr.Zero && IsWindowVisible(p.MainWindowHandle))
+                        try
                         {
-                            return p.MainWindowHandle;
+                            if (p.MainWindowHandle != IntPtr.Zero && IsWindowVisible(p.MainWindowHandle))
+                            {
+                                return p.MainWindowHandle;
+                            }
+                        }
+                        catch
+                        {
                         }
 
                         IntPtr found = IntPtr.Zero;
-                        foreach (ProcessThread t in p.Threads)
+                        try
                         {
-                            EnumThreadWindows((uint)t.Id, (hWnd, lParam) =>
+                            foreach (ProcessThread t in p.Threads)
                             {
-                                if (IsWindowVisible(hWnd))
+                                EnumThreadWindows((uint)t.Id, (hWnd, lParam) =>
                                 {
-                                    found = hWnd;
-                                    return false;
-                                }
-                                return true;
-                            }, IntPtr.Zero);
+                                    if (IsWindowVisible(hWnd))
+                                    {
+                                        found = hWnd;
+                                        return false;
+                                    }
+                                    return true;
+                                }, IntPtr.Zero);
 
-                            if (found != IntPtr.Zero)
-                            {
-                                return found;
+                                if (found != IntPtr.Zero)
+                                {
+                                    return found;
+                                }
                             }
+                        }
+                        catch
+                        {
                         }
                     }
                 }

@@ -5,6 +5,7 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
+using Hook;
 
 namespace TalesWeaver_Assistance
 {
@@ -425,9 +426,9 @@ namespace TalesWeaver_Assistance
                 return true;
             }
 
-            return (GetAsyncKeyState(VK_MENU) & 0x8000) != 0
-                || (GetAsyncKeyState(VK_LMENU) & 0x8000) != 0
-                || (GetAsyncKeyState(VK_RMENU) & 0x8000) != 0;
+            return (GetAsyncKeyState(KeyboardHook.VK_MENU) & 0x8000) != 0
+                || (GetAsyncKeyState(KeyboardHook.VK_LMENU) & 0x8000) != 0
+                || (GetAsyncKeyState(KeyboardHook.VK_RMENU) & 0x8000) != 0;
         }
 
         private void SyncMousePressStateIfChanged()
