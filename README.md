@@ -1,4 +1,4 @@
-# 🛡️ TalesWeaver Assistance
+# 🛡️ TalesWeaver Assistance (개발 종료)
 <div align="center">
   <img src="Image/TalesWeaver_Assistance.png" alt="Logo" /><p></p>
 </div>
